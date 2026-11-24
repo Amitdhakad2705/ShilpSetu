@@ -1,0 +1,185 @@
+import User from '../models/User.js';
+import ArtisanProfile from '../models/ArtisanProfile.js';
+import { sendTokenResponse } from '../utils/jwt.js';
+
+// @desc    Register a Customer or Artisan account
+// @route   POST /api/v1/auth/register
+// @access  Public
+export const register = async (req, res, next) => {
+  try {
+    const { name, email, password, phone, role, craftTypes, bio, city, state, experienceYears } = req.body;
+
+    // Security check: Never allow admin registration from public endpoints
+    if (role === 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Security Violation: Administrator accounts cannot be created via public registration.',
+      });
+    }
+
+    const assignedRole = role === 'artisan' ? 'artisan' : 'customer';
+
+    // Check if user already exists
+    const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
+    if (existingUser) {
+      return res.status(409).json({
+        success: false,
+        message: `An account with email '${email}' already exists. Please log in or use another email.`,
+      });
+    }
+
+    // Hash password
+    const passwordHash = await User.hashPassword(password);
+
+    // Create user
+    const user = await User.create({
+      name: name.trim(),
+      email: email.toLowerCase().trim(),
+      phone: phone || '',
+      passwordHash,
+      role: assignedRole,
+      accountStatus: 'active',
+    });
+
+    // If registering as an artisan, initialize artisan profile
+    if (assignedRole === 'artisan') {
+      await ArtisanProfile.create({
+        userId: user._id,
+        displayName: name.trim(),
+        bio: bio || 'Traditional artisan dedicated to preserving Indian heritage crafts.',
+        craftTypes: craftTypes && craftTypes.length > 0 ? craftTypes : ['Handicrafts'],
+        location: {
+          city: city || 'Local Hub',
+          state: state || 'India',
+        },
+        experienceYears: Number(experienceYears) || 1,
+        verificationStatus: 'pending', // Requires admin verification
+      });
+    }
+
+    return sendTokenResponse(user, 201, res, 'Registration successful! Welcome to ShilpSetu.');
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Login user & get token
+// @route   POST /api/v1/auth/login
+// @access  Public
+export const login = async (req, res, next) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide both email and password.',
+      });
+    }
+
+    // Find user with passwordHash included
+    const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+passwordHash');
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid credentials. Please check your email and password.',
+      });
+    }
+
+    // Compare password
+    const isMatch = await user.comparePassword(password);
+    if (!isMatch) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid credentials. Please check your email and password.',
+      });
+    }
+
+    if (user.accountStatus !== 'active') {
+      return res.status(403).json({
+        success: false,
+        message: `Your account is ${user.accountStatus}. Please contact support.`,
+      });
+    }
+
+    // Update last login timestamp
+    user.lastLoginAt = new Date();
+    await user.save({ validateBeforeSave: false });
+
+    return sendTokenResponse(user, 200, res, `Welcome back, ${user.name}!`);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Log user out / clear cookie
+// @route   POST /api/v1/auth/logout
+// @access  Public
+export const logout = async (req, res) => {
+  res.cookie('token', 'none', {
+    expires: new Date(Date.now() + 10 * 1000),
+    httpOnly: true,
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: 'Logged out successfully.',
+  });
+};
+
+// @desc    Get current logged in user & profile
+// @route   GET /api/v1/auth/me
+// @access  Private
+export const getMe = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user.id);
+    let artisanProfile = null;
+
+    if (user.role === 'artisan') {
+      artisanProfile = await ArtisanProfile.findOne({ userId: user._id });
+    }
+
+    return res.status(200).json({
+      success: true,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        phone: user.phone,
+        accountStatus: user.accountStatus,
+        avatar: user.avatar,
+        createdAt: user.createdAt,
+      },
+      artisanProfile,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Update user profile
+// @route   PATCH /api/v1/users/me
+// @access  Private
+export const updateMe = async (req, res, next) => {
+  try {
+    const { name, phone, avatar } = req.body;
+    const updates = {};
+    if (name) updates.name = name.trim();
+    if (phone !== undefined) updates.phone = phone.trim();
+    if (avatar) updates.avatar = avatar;
+
+    const updatedUser = await User.findByIdAndUpdate(req.user.id, updates, {
+      new: true,
+      runValidators: true,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully',
+      user: updatedUser,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
