@@ -1,0 +1,444 @@
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import api from '../services/api';
+import { INITIAL_ARTISANS } from '../data/mockData';
+import { MapPin, Award, ShieldCheck, MessageCircle, Store, Search, ArrowRight, Sparkles } from 'lucide-react';
+
+const Artisans = () => {
+  const [artisans, setArtisans] = useState(INITIAL_ARTISANS);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCraft, setSelectedCraft] = useState('All');
+  const [loading, setLoading] = useState(false);
+
+  const craftFilters = [
+    'All',
+    'Blue Pottery',
+    'Madhubani Painting',
+    'Wooden Handicrafts',
+    'Terracotta Pottery',
+    'Brass Art',
+    'Handwoven Textiles',
+    'Handmade Jewellery',
+  ];
+
+  useEffect(() => {
+    const fetchArtisans = async () => {
+      setLoading(true);
+      try {
+        const params = {};
+        if (selectedCraft !== 'All') params.craft = selectedCraft;
+        if (searchQuery.trim()) params.q = searchQuery.trim();
+
+        const res = await api.get('/artisans', params);
+        if (res && res.success && res.artisans && res.artisans.length > 0) {
+          setArtisans(res.artisans);
+        } else {
+          fallbackFilter();
+        }
+      } catch {
+        fallbackFilter();
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const fallbackFilter = () => {
+      let filtered = [...INITIAL_ARTISANS];
+      if (selectedCraft !== 'All') {
+        filtered = filtered.filter((a) =>
+          a.craftTypes.some((c) => c.toLowerCase().includes(selectedCraft.toLowerCase()))
+        );
+      }
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        filtered = filtered.filter(
+          (a) =>
+            a.name.toLowerCase().includes(q) ||
+            a.displayName.toLowerCase().includes(q) ||
+            a.location.city.toLowerCase().includes(q) ||
+            a.location.state.toLowerCase().includes(q)
+        );
+      }
+      setArtisans(filtered);
+    };
+
+    fetchArtisans();
+  }, [selectedCraft, searchQuery]);
+
+  return (
+    <div className="artisans-directory-page">
+      {/* Hero Strip */}
+      <div className="artisans-hero-strip">
+        <div className="container">
+          <div className="directory-badge">
+            <Sparkles size={14} /> Living Heritage Genealogies
+          </div>
+          <h1 className="directory-title">Master Artisans & Traditional Studios</h1>
+          <p className="directory-sub">
+            Connect directly with certified master craftsmen across India. Zero brokerage, genuine handmade pedigree, and custom commissions.
+          </p>
+
+          {/* Search Box */}
+          <div className="artisans-search-wrap">
+            <Search size={18} className="search-icon-inside" />
+            <input
+              type="text"
+              placeholder="Search by artisan name, studio, or craft city (e.g. Jaipur, Madhubani)..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="directory-search-input"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="container directory-content">
+        {/* Craft Filter Pills */}
+        <div className="craft-filter-pills-row">
+          {craftFilters.map((craft) => (
+            <button
+              key={craft}
+              type="button"
+              onClick={() => setSelectedCraft(craft)}
+              className={`craft-pill-btn ${selectedCraft === craft ? 'active' : ''}`}
+            >
+              {craft}
+            </button>
+          ))}
+        </div>
+
+        {/* Artisans Grid */}
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '60px 0' }}>
+            <div className="spinner" style={{ margin: '0 auto 12px' }} />
+            <p>Loading master artisan studios...</p>
+          </div>
+        ) : artisans.length > 0 ? (
+          <div className="artisans-directory-grid">
+            {artisans.map((artisan) => {
+              const id = artisan._id || artisan.id;
+              const cleanPhone = (artisan.whatsappNumber || '+919414012345').replace(/[^0-9]/g, '');
+              const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
+                `Namaste ${artisan.displayName}! I found your workshop on ShilpSetu and would like to enquire about your craft.`
+              )}`;
+
+              return (
+                <div key={id} className="artisan-full-card card card-elevated">
+                  <div className="artisan-card-header">
+                    <img
+                      src={artisan.avatar || artisan.profileImage?.url || '/images/crafts/photo-1568319355288-10cc7f7fdf30.avif'}
+                      alt={artisan.displayName}
+                      className="artisan-directory-avatar"
+                      loading="lazy"
+                    />
+                    <div className="artisan-meta-block">
+                      <div className="title-verified-row">
+                        <h3 className="artisan-title">{artisan.displayName}</h3>
+                        <span className="verified-chip" title="Verified Master Artisan">
+                          <ShieldCheck size={14} /> Verified
+                        </span>
+                      </div>
+                      <p className="artisan-subname">Master Craftsman: {artisan.name}</p>
+                      <div className="location-line">
+                        <MapPin size={13} color="var(--color-primary)" />
+                        <span>{artisan.location?.city}, {artisan.location?.state}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="artisan-card-body">
+                    <p className="artisan-bio-snip">{artisan.bio}</p>
+
+                    <div className="craft-tags-list">
+                      {artisan.craftTypes?.map((c, i) => (
+                        <span key={i} className="craft-tag-badge">{c}</span>
+                      ))}
+                    </div>
+
+                    <div className="experience-awards-line">
+                      <div className="exp-item">
+                        <Award size={14} color="var(--color-gold-dark)" />
+                        <span>{artisan.experienceYears || 15}+ Years Mastery</span>
+                      </div>
+                      {artisan.productCount && (
+                        <span className="works-badge">{artisan.productCount} Creations</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="artisan-card-actions">
+                    <Link to={`/artisans/${id}`} className="btn btn-primary btn-sm btn-studio">
+                      <span>View Studio & Works</span>
+                      <ArrowRight size={14} />
+                    </Link>
+
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-secondary btn-sm btn-whatsapp"
+                      title="Direct WhatsApp"
+                    >
+                      <MessageCircle size={16} color="#25D366" /> WhatsApp
+                    </a>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="empty-state card" style={{ background: '#FFFFFF', padding: '60px 24px' }}>
+            <Store size={36} color="var(--color-gold)" style={{ margin: '0 auto 12px' }} />
+            <h3 className="empty-state-title">No Artisans Found</h3>
+            <p className="empty-state-text">
+              We couldn't find any verified artisans matching "{searchQuery}". Try selecting "All" categories.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCraft('All');
+                setSearchQuery('');
+              }}
+              className="btn btn-primary btn-sm"
+            >
+              Reset Search
+            </button>
+          </div>
+        )}
+      </div>
+
+      <style>{`
+        .artisans-directory-page {
+          background-color: var(--color-bg-main);
+          min-height: 80vh;
+          padding-bottom: var(--space-16);
+        }
+        .artisans-hero-strip {
+          background: linear-gradient(180deg, #F9F5EE 0%, #F5ECE0 100%);
+          padding: var(--space-8) 0 var(--space-6);
+          border-bottom: 1px solid var(--color-border);
+          text-align: center;
+        }
+        .directory-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          color: var(--color-gold-dark);
+          background: #FFFFFF;
+          border: 1px solid var(--color-gold-border);
+          padding: 4px 12px;
+          border-radius: var(--radius-full);
+          font-size: 0.72rem;
+          font-weight: 700;
+          text-transform: uppercase;
+          margin-bottom: var(--space-2);
+        }
+        .directory-title {
+          font-family: var(--font-heading);
+          font-size: clamp(1.8rem, 3vw + 0.5rem, 2.75rem);
+          color: var(--color-text-main);
+          margin-bottom: var(--space-2);
+        }
+        .directory-sub {
+          font-size: var(--text-sm);
+          color: var(--color-text-muted);
+          max-width: 600px;
+          margin: 0 auto var(--space-6);
+        }
+        .artisans-search-wrap {
+          position: relative;
+          max-width: 540px;
+          margin: 0 auto;
+        }
+        .search-icon-inside {
+          position: absolute;
+          left: 16px;
+          top: 50%;
+          transform: translateY(-50%);
+          color: var(--color-text-muted);
+        }
+        .directory-search-input {
+          width: 100%;
+          padding: 12px 18px 12px 46px;
+          border-radius: var(--radius-full);
+          border: 1px solid var(--color-border);
+          background-color: #FFFFFF;
+          font-size: var(--text-sm);
+          box-shadow: var(--shadow-sm);
+          outline: none;
+        }
+        .directory-search-input:focus {
+          border-color: var(--color-primary);
+          box-shadow: 0 0 0 3px rgba(140, 59, 36, 0.12);
+        }
+        .directory-content {
+          margin-top: var(--space-6);
+        }
+        .craft-filter-pills-row {
+          display: flex;
+          gap: 8px;
+          overflow-x: auto;
+          padding-bottom: var(--space-4);
+          margin-bottom: var(--space-6);
+          border-bottom: 1px solid var(--color-border);
+          -webkit-overflow-scrolling: touch;
+        }
+        .craft-pill-btn {
+          white-space: nowrap;
+          background: #FFFFFF;
+          border: 1px solid var(--color-border);
+          color: var(--color-text-secondary);
+          padding: 6px 14px;
+          border-radius: var(--radius-full);
+          font-size: 0.8rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all var(--transition-fast);
+        }
+        .craft-pill-btn.active {
+          background: var(--color-primary);
+          color: #FFFFFF;
+          border-color: var(--color-primary);
+        }
+        .artisans-directory-grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: var(--space-6);
+        }
+        @media (min-width: 768px) {
+          .artisans-directory-grid {
+            grid-template-columns: repeat(2, 1fr);
+          }
+        }
+        @media (min-width: 1200px) {
+          .artisans-directory-grid {
+            grid-template-columns: repeat(3, 1fr);
+          }
+        }
+        .artisan-full-card {
+          background: #FFFFFF;
+          border-radius: var(--radius-xl);
+          border: 1px solid var(--color-border);
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+        }
+        .artisan-card-header {
+          display: flex;
+          align-items: center;
+          gap: var(--space-4);
+          padding: var(--space-5);
+          border-bottom: 1px solid var(--color-border-subtle);
+        }
+        .artisan-directory-avatar {
+          width: 72px;
+          height: 72px;
+          border-radius: 50%;
+          object-fit: cover;
+          border: 2px solid var(--color-gold);
+          flex-shrink: 0;
+        }
+        .artisan-meta-block {
+          flex: 1;
+        }
+        .title-verified-row {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          flex-wrap: wrap;
+        }
+        .artisan-title {
+          font-family: var(--font-heading);
+          font-size: 1.25rem;
+          color: var(--color-text-main);
+          line-height: 1.2;
+        }
+        .verified-chip {
+          display: inline-flex;
+          align-items: center;
+          gap: 2px;
+          background: var(--color-green-light);
+          color: var(--color-green);
+          font-size: 0.65rem;
+          font-weight: 700;
+          padding: 2px 6px;
+          border-radius: var(--radius-full);
+        }
+        .artisan-subname {
+          font-size: 0.8rem;
+          color: var(--color-text-muted);
+        }
+        .location-line {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 0.75rem;
+          color: var(--color-primary);
+          margin-top: 2px;
+        }
+        .artisan-card-body {
+          padding: var(--space-5);
+          display: flex;
+          flex-direction: column;
+          flex: 1;
+        }
+        .artisan-bio-snip {
+          font-size: 0.85rem;
+          color: var(--color-text-secondary);
+          line-height: 1.55;
+          margin-bottom: var(--space-4);
+          display: -webkit-box;
+          -webkit-line-clamp: 3;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+        .craft-tags-list {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin-bottom: var(--space-4);
+        }
+        .craft-tag-badge {
+          background-color: var(--color-bg-secondary);
+          color: var(--color-text-main);
+          font-size: 0.7rem;
+          font-weight: 600;
+          padding: 3px 8px;
+          border-radius: var(--radius-sm);
+        }
+        .experience-awards-line {
+          margin-top: auto;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding-top: var(--space-3);
+          border-top: 1px solid var(--color-border-subtle);
+          font-size: 0.75rem;
+          color: var(--color-text-muted);
+        }
+        .exp-item {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          color: var(--color-text-main);
+          font-weight: 600;
+        }
+        .artisan-card-actions {
+          display: flex;
+          gap: var(--space-2);
+          padding: 0 var(--space-5) var(--space-5);
+        }
+        .btn-studio {
+          flex: 1;
+        }
+        .btn-whatsapp {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default Artisans;
