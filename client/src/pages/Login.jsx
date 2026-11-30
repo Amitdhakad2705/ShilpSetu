@@ -875,22 +875,52 @@ const Login = ({ initialTab = 'login' }) => {
         .forgot-link-btn:hover {
           text-decoration: underline;
         }
+        .input-with-icon {
+          position: relative !important;
+          display: flex !important;
+          align-items: center !important;
+          width: 100% !important;
+        }
+        .input-with-icon .input-icon {
+          position: absolute !important;
+          left: 14px !important;
+          top: 50% !important;
+          transform: translateY(-50%) !important;
+          color: var(--color-text-muted) !important;
+          pointer-events: none !important;
+          z-index: 2 !important;
+          width: 18px !important;
+          height: 18px !important;
+        }
+        .input-with-icon .form-input {
+          width: 100% !important;
+        }
+        .input-with-icon .form-input.icon-padded {
+          padding-left: 42px !important;
+        }
         .has-eye {
-          padding-right: 42px !important;
+          padding-right: 44px !important;
         }
         .password-toggle-eye {
-          position: absolute;
-          right: 12px;
-          background: none;
-          border: none;
-          color: var(--color-text-muted);
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
+          position: absolute !important;
+          right: 12px !important;
+          top: 50% !important;
+          transform: translateY(-50%) !important;
+          background: transparent !important;
+          border: none !important;
+          color: var(--color-text-muted) !important;
+          cursor: pointer !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          padding: 6px !important;
+          z-index: 3 !important;
+          border-radius: var(--radius-sm) !important;
+          line-height: 1 !important;
+          transition: color var(--transition-fast) !important;
         }
         .password-toggle-eye:hover {
-          color: var(--color-primary);
+          color: var(--color-primary) !important;
         }
         .auth-checkbox-row {
           display: flex;

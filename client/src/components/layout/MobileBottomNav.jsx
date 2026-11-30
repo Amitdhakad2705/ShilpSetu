@@ -111,11 +111,22 @@ const MobileBottomNav = () => {
           gap: 3px;
           text-decoration: none;
           color: #64748B;
-          font-size: 0.68rem;
+          font-size: 0.7rem;
           font-weight: 500;
           transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-          padding: 6px 0;
+          padding: 6px 2px;
           position: relative;
+          text-align: center;
+          white-space: nowrap;
+          overflow: hidden;
+        }
+        .bottom-nav-item span {
+          font-size: 0.68rem;
+          line-height: 1.1;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          max-width: 100%;
         }
         .bottom-nav-item:active {
           transform: scale(0.9);

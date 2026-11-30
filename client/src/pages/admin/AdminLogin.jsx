@@ -290,6 +290,8 @@ const AdminLogin = () => {
         .admin-input-icon {
           position: absolute;
           left: 14px;
+          top: 50%;
+          transform: translateY(-50%);
           color: #8C7F78;
           pointer-events: none;
         }
@@ -317,6 +319,8 @@ const AdminLogin = () => {
         .admin-toggle-eye {
           position: absolute;
           right: 12px;
+          top: 50%;
+          transform: translateY(-50%);
           background: none;
           border: none;
           color: #8C7F78;

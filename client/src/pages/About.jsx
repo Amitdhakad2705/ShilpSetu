@@ -24,7 +24,8 @@ const About = () => {
 
       <div className="container about-body">
         {/* Academic Project Accreditation Card */}
-        <div className="academic-highlight-box card">
+        
+        {/* <div className="academic-highlight-box card">
           <div className="academic-header">
             <BookOpen size={24} color="var(--color-primary)" />
             <h2 className="academic-box-title">
@@ -57,7 +58,7 @@ const About = () => {
               <span className="meta-val">Full-Stack MERN Production Web Application</span>
             </div>
           </div>
-        </div>
+        </div> */}
 
         {/* Mission & Purpose */}
         <section className="about-section">
