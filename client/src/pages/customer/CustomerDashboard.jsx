@@ -250,8 +250,8 @@ const CustomerDashboard = () => {
       <style>{`
         .customer-dashboard-page {
           background-color: var(--color-bg-main);
-          min-height: 80vh;
-          padding: var(--space-8) 0 var(--space-16);
+          min-height: 85vh;
+          padding: var(--space-8) 0 calc(var(--height-bottom-nav) + var(--safe-bottom) + 50px);
         }
         .dashboard-container {
           display: flex;

@@ -40,10 +40,10 @@
 /* ==========================================================================
    Mobile-Specific Layouts (< 768px)
    ========================================================================== */
-@media (max-width: 767px) {
+@media (max-width: 768px) {
   /* Give body safe padding so fixed bottom nav never overlaps page content */
   .has-bottom-nav {
-    padding-bottom: calc(var(--height-bottom-nav) + var(--safe-bottom) + 1.25rem) !important;
+    padding-bottom: calc(var(--height-bottom-nav) + var(--safe-bottom) + 3rem) !important;
   }
 
   /* Two-column product grid on mobile */

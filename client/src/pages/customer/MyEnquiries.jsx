@@ -214,8 +214,8 @@ const MyEnquiries = () => {
       <style>{`
         .my-enquiries-page {
           background-color: var(--color-bg-main);
-          min-height: 80vh;
-          padding: var(--space-8) 0 var(--space-16);
+          min-height: 85vh;
+          padding: var(--space-8) 0 calc(var(--height-bottom-nav) + var(--safe-bottom) + 50px);
         }
         .enquiries-top-bar {
           display: flex;
@@ -410,6 +410,34 @@ const MyEnquiries = () => {
           font-size: 0.875rem;
           color: var(--color-text-main);
           line-height: 1.5;
+        }
+
+        @media (max-width: 640px) {
+          .my-enquiries-page {
+            padding: var(--space-4) 0 calc(var(--height-bottom-nav) + var(--safe-bottom) + 60px) !important;
+          }
+          .enquiry-card-header {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 8px !important;
+          }
+          .status-badge-wrap {
+            align-self: flex-start !important;
+          }
+          .enquiries-main-heading {
+            font-size: 1.5rem !important;
+          }
+          .enquiry-detail-card {
+            padding: var(--space-4) !important;
+          }
+          .order-live-tracker {
+            padding: 10px 12px !important;
+            margin: 0 -4px var(--space-4) -4px !important;
+            border-radius: var(--radius-sm) !important;
+          }
+          .tracker-stepper-wrap {
+            min-width: 480px !important;
+          }
         }
       `}</style>
     </div>

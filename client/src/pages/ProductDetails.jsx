@@ -956,7 +956,7 @@ const ProductDetails = () => {
         }
         @media (max-width: 768px) {
           .details-page-wrap {
-            padding-bottom: 80px;
+            padding-bottom: 95px !important;
           }
           .mobile-sticky-action-bar {
             display: flex;
@@ -966,11 +966,11 @@ const ProductDetails = () => {
             right: 0;
             background-color: var(--color-bg-card);
             border-top: 1px solid var(--color-border);
-            padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 4px));
-            z-index: 850;
+            padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 6px));
+            z-index: 999;
             align-items: center;
             justify-content: space-between;
-            box-shadow: var(--shadow-bottom-nav);
+            box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.12);
             transition: background-color var(--transition-normal);
           }
           .sticky-price-block {
