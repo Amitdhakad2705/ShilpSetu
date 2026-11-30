@@ -1,5 +1,7 @@
 import React from 'react';
 import { BrowserRouter } from 'react-router-dom';
+import { ThemeProvider } from './context/ThemeContext';
+import { LanguageProvider } from './context/LanguageContext';
 import { AuthProvider } from './context/AuthContext';
 import { WishlistProvider } from './context/WishlistContext';
 import { ToastProvider } from './context/ToastContext';
@@ -12,13 +14,17 @@ import './styles/responsive.css';
 function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <WishlistProvider>
-          <ToastProvider>
-            <AppRoutes />
-          </ToastProvider>
-        </WishlistProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <WishlistProvider>
+              <ToastProvider>
+                <AppRoutes />
+              </ToastProvider>
+            </WishlistProvider>
+          </AuthProvider>
+        </LanguageProvider>
+      </ThemeProvider>
     </BrowserRouter>
   );
 }

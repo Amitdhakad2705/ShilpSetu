@@ -104,7 +104,7 @@
   --transition-smooth: 350ms cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Layout Widths & Z-indices */
-  --max-width-content: 1280px;
+  --max-width-content: 1440px;
   --height-header-desktop: 76px;
   --height-header-mobile: 60px;
   --height-bottom-nav: 64px;
@@ -114,4 +114,69 @@
   --z-drawer: 300;
   --z-modal: 400;
   --z-toast: 500;
+}
+
+/* ==========================================================================
+   Dark Theme Overrides
+   ========================================================================== */
+[data-theme="dark"] {
+  /* Brand Primary: Terracotta */
+  --color-primary: #D9684C;
+  --color-primary-hover: #E87A5E;
+  --color-primary-dark: #B85036;
+  --color-primary-light: #F08E74;
+  --color-primary-50: #261612;
+  --color-primary-100: #381E18;
+  --color-primary-200: #522A21;
+  --color-primary-500: #D9684C;
+
+  /* Accent Highlight: Antique Gold */
+  --color-gold: #E5B869;
+  --color-gold-hover: #F0C980;
+  --color-gold-light: #2C2417;
+  --color-gold-border: #5C4824;
+  --color-gold-dark: #C49746;
+
+  /* Accent Secondary: Muted Sage / Forest Green */
+  --color-green: #52B76D;
+  --color-green-light: #16291B;
+  --color-green-hover: #67C880;
+  --color-green-border: #235430;
+
+  /* Backgrounds: Midnight Heritage Espresso & Charcoal */
+  --color-bg-main: #13110F;
+  --color-bg-card: #1D1A17;
+  --color-bg-secondary: #25201C;
+  --color-bg-tertiary: #2F2A25;
+  --color-bg-elevated: #24201D;
+
+  /* Text: Cream, Warm Beige & Muted Sand */
+  --color-text-main: #F7F3EE;
+  --color-text-secondary: #D9CFC7;
+  --color-text-muted: #A3968C;
+  --color-text-inverse: #13110F;
+
+  /* Borders & Dividers */
+  --color-border: #38312B;
+  --color-border-subtle: #29241F;
+  --color-border-focus: #D9684C;
+
+  /* Status Badges */
+  --status-pending-bg: #2C2210;
+  --status-pending-text: #F3C469;
+  --status-pending-border: #563E17;
+
+  --status-approved-bg: #14281B;
+  --status-approved-text: #60D680;
+  --status-approved-border: #1E4E2C;
+
+  --status-rejected-bg: #2E1513;
+  --status-rejected-text: #F87171;
+  --status-rejected-border: #59221F;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 10px 28px rgba(0, 0, 0, 0.65);
+  --shadow-bottom-nav: 0 -4px 20px rgba(0, 0, 0, 0.7);
 }

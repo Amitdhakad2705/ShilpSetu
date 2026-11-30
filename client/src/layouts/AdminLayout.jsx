@@ -202,11 +202,12 @@ const AdminLayout = () => {
           flex: 1;
         }
         .admin-sidebar {
-          background: #FFFFFF;
+          background-color: var(--color-bg-card);
           border: 1px solid var(--color-border);
           border-radius: var(--radius-lg);
           padding: var(--space-4);
           display: none;
+          transition: background-color var(--transition-normal);
         }
         @media (min-width: 1024px) {
           .admin-sidebar {
@@ -220,7 +221,7 @@ const AdminLayout = () => {
           left: 0;
           right: 0;
           bottom: 0;
-          background: #FFFFFF;
+          background-color: var(--color-bg-card);
           z-index: var(--z-drawer);
           border-radius: 0;
           overflow-y: auto;

@@ -4,8 +4,45 @@ import ProductCard from '../components/products/ProductCard';
 import api from '../services/api';
 import { INITIAL_PRODUCTS, INITIAL_CATEGORIES } from '../data/mockData';
 import { Filter, SlidersHorizontal, Search, X, RotateCcw, AlertCircle } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
+
+const CATEGORY_NAMES_MAP = {
+  'Pottery & Ceramics': 'मिट्टी के बर्तन',
+  'Textiles & Weaving': 'वस्त्र व हथकरघा',
+  'Woodwork': 'काष्ठ शिल्प',
+  'Metal Crafts': 'धातु शिल्प',
+  'Paintings & Art': 'चित्रकला व कला',
+  'Jewelry': 'पारंपरिक आभूषण',
+  'Stone Craft': 'प्रस्तर शिल्प',
+  'Leather': 'चर्म शिल्प',
+  'Home Decor': 'गृह सज्जा',
+  'All Crafts': 'सभी शिल्प',
+  'All Categories': 'सभी श्रेणियां'
+};
+
+const REGIONS_MAP = {
+  'All': 'सभी राज्य',
+  'Rajasthan': 'राजस्थान',
+  'Bihar': 'बिहार',
+  'Uttar Pradesh': 'उत्तर प्रदेश',
+  'Odisha': 'ओडिशा',
+  'Chhattisgarh': 'छत्तीसगढ़',
+  'Gujarat': 'गुजरात',
+  'Kashmir': 'कश्मीर',
+  'Madhya Pradesh': 'मध्य प्रदेश',
+  'West Bengal': 'पश्चिम बंगाल',
+  'Karnataka': 'कर्नाटक',
+  'Tamil Nadu': 'तमिलनाडु',
+  'Assam': 'असम',
+  'Punjab': 'पंजाब',
+  'Maharashtra': 'महाराष्ट्र',
+  'Kerala': 'केरल',
+  'India': 'भारत'
+};
 
 const Explore = () => {
+  const { language, t } = useLanguage();
+  const isHindi = language === 'hi';
   const [searchParams, setSearchParams] = useSearchParams();
   const initialCategory = searchParams.get('category') || 'All';
   const initialQuery = searchParams.get('q') || '';
@@ -113,9 +150,13 @@ const Explore = () => {
       {/* Page Header */}
       <div className="explore-header-strip">
         <div className="container">
-          <h1 className="explore-main-title">Handcrafted Treasures of India</h1>
+          <h1 className="explore-main-title">
+            {isHindi ? 'भारत के हस्तनिर्मित खजाने' : 'Handcrafted Treasures of India'}
+          </h1>
           <p className="explore-subtitle">
-            Explore authentic GI-tagged masterpieces directly from traditional artisan workshops.
+            {isHindi
+              ? 'पारंपरिक शिल्पकार कार्यशालाओं से सीधे प्रामाणिक जीआई-टैग कृतियों की खोज करें।'
+              : 'Explore authentic GI-tagged masterpieces directly from traditional artisan workshops.'}
           </p>
 
           {/* Search bar inside Explore */}
@@ -123,7 +164,7 @@ const Explore = () => {
             <Search size={18} className="search-icon-inside" />
             <input
               type="text"
-              placeholder="Search by craft name, material, artisan, or town..."
+              placeholder={isHindi ? 'शिल्प का नाम, सामग्री, शिल्पकार या शहर खोजें...' : 'Search by craft name, material, artisan, or town...'}
               value={searchKeyword}
               onChange={(e) => setSearchKeyword(e.target.value)}
               className="explore-search-input"
@@ -150,9 +191,11 @@ const Explore = () => {
             onClick={() => setMobileFilterOpen(true)}
           >
             <SlidersHorizontal size={16} />
-            <span>Filters & Sort</span>
+            <span>{isHindi ? 'फ़िल्टर और क्रमबद्ध' : 'Filters & Sort'}</span>
           </button>
-          <span className="results-count-text">{products.length} crafts found</span>
+          <span className="results-count-text">
+            {isHindi ? `${products.length} शिल्प मिले` : `${products.length} crafts found`}
+          </span>
         </div>
 
         {/* Desktop Layout: Sidebar + Product Grid */}
@@ -162,21 +205,21 @@ const Explore = () => {
             <div className="filter-header-flex">
               <div className="flex-row-center gap-2">
                 <SlidersHorizontal size={18} color="var(--color-primary)" />
-                <h3 className="filter-title">Filters</h3>
+                <h3 className="filter-title">{isHindi ? 'फ़िल्टर' : 'Filters'}</h3>
               </div>
               <button
                 type="button"
                 onClick={handleResetFilters}
                 className="reset-filter-btn"
-                title="Reset all filters"
+                title={isHindi ? 'सभी फ़िल्टर रीसेट करें' : 'Reset all filters'}
               >
-                <RotateCcw size={14} /> Reset
+                <RotateCcw size={14} /> {isHindi ? 'रीसेट' : 'Reset'}
               </button>
             </div>
 
             {/* Category Filter */}
             <div className="filter-section">
-              <label className="filter-group-label">Craft Category</label>
+              <label className="filter-group-label">{isHindi ? 'शिल्प श्रेणी' : 'Craft Category'}</label>
               <div className="filter-radio-group">
                 <label className="filter-radio-label">
                   <input
@@ -185,7 +228,7 @@ const Explore = () => {
                     checked={selectedCategory === 'All'}
                     onChange={() => setSelectedCategory('All')}
                   />
-                  <span>All Categories</span>
+                  <span>{isHindi ? 'सभी श्रेणियां' : 'All Categories'}</span>
                 </label>
                 {INITIAL_CATEGORIES.map((cat) => (
                   <label key={cat.id} className="filter-radio-label">
@@ -195,7 +238,7 @@ const Explore = () => {
                       checked={selectedCategory === cat.name}
                       onChange={() => setSelectedCategory(cat.name)}
                     />
-                    <span>{cat.name}</span>
+                    <span>{isHindi ? (CATEGORY_NAMES_MAP[cat.name] || cat.name) : cat.name}</span>
                   </label>
                 ))}
               </div>
@@ -203,14 +246,16 @@ const Explore = () => {
 
             {/* Region Filter */}
             <div className="filter-section">
-              <label className="filter-group-label">Craft Origin</label>
+              <label className="filter-group-label">{isHindi ? 'शिल्प उत्पत्ति राज्य' : 'Craft Origin'}</label>
               <select
                 value={selectedRegion}
                 onChange={(e) => setSelectedRegion(e.target.value)}
                 className="form-select filter-select"
               >
                 {regions.map((reg) => (
-                  <option key={reg} value={reg}>{reg}</option>
+                  <option key={reg} value={reg}>
+                    {isHindi ? (REGIONS_MAP[reg] || reg) : reg}
+                  </option>
                 ))}
               </select>
             </div>
@@ -218,7 +263,7 @@ const Explore = () => {
             {/* Price Range Slider */}
             <div className="filter-section">
               <div className="price-label-row">
-                <label className="filter-group-label">Max Price</label>
+                <label className="filter-group-label">{isHindi ? 'अधिकतम मूल्य' : 'Max Price'}</label>
                 <span className="price-val-tag">₹{maxPrice.toLocaleString('en-IN')}</span>
               </div>
               <input
@@ -244,7 +289,9 @@ const Explore = () => {
                   checked={customOnly}
                   onChange={(e) => setCustomOnly(e.target.checked)}
                 />
-                <span className="toggle-text">Customisable Crafts Only</span>
+                <span className="toggle-text">
+                  {isHindi ? 'केवल अनुकूलन योग्य शिल्प' : 'Customisable Crafts Only'}
+                </span>
               </label>
             </div>
           </aside>
@@ -254,19 +301,23 @@ const Explore = () => {
             {/* Sort & Count Header */}
             <div className="catalog-sort-header hidden-mobile">
               <span className="results-count-text">
-                Showing <strong>{products.length}</strong> handcrafted creations
+                {isHindi ? (
+                  <>कुल <strong>{products.length}</strong> हस्तनिर्मित कृतियां</>
+                ) : (
+                  <>Showing <strong>{products.length}</strong> handcrafted creations</>
+                )}
               </span>
 
               <div className="sort-select-wrapper">
-                <span className="sort-by-label">Sort by:</span>
+                <span className="sort-by-label">{isHindi ? 'क्रमबद्ध करें:' : 'Sort by:'}</span>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
                   className="form-select sort-select"
                 >
-                  <option value="newest">Featured & Newest</option>
-                  <option value="price-asc">Price: Low to High</option>
-                  <option value="price-desc">Price: High to Low</option>
+                  <option value="newest">{isHindi ? 'विशेष व नवीनतम' : 'Featured & Newest'}</option>
+                  <option value="price-asc">{isHindi ? 'मूल्य: कम से अधिक' : 'Price: Low to High'}</option>
+                  <option value="price-desc">{isHindi ? 'मूल्य: अधिक से कम' : 'Price: High to Low'}</option>
                 </select>
               </div>
             </div>
@@ -296,16 +347,20 @@ const Explore = () => {
                 <div className="empty-state-icon">
                   <AlertCircle size={32} />
                 </div>
-                <h3 className="empty-state-title">No Crafts Found</h3>
+                <h3 className="empty-state-title">
+                  {isHindi ? 'कोई शिल्प नहीं मिला' : 'No Crafts Found'}
+                </h3>
                 <p className="empty-state-text">
-                  We couldn't find any approved crafts matching your active filters. Try adjusting price or selecting "All Categories".
+                  {isHindi
+                    ? 'चुने गए फ़िल्टर से कोई शिल्प नहीं मिला। मूल्य सीमा बदलें या अन्य श्रेणी चुनें।'
+                    : "We couldn't find any approved crafts matching your active filters. Try adjusting price or selecting \"All Categories\"."}
                 </p>
                 <button
                   type="button"
                   onClick={handleResetFilters}
                   className="btn btn-primary btn-sm"
                 >
-                  <RotateCcw size={16} /> Reset All Filters
+                  <RotateCcw size={16} /> {isHindi ? 'सभी फ़िल्टर रीसेट करें' : 'Reset All Filters'}
                 </button>
               </div>
             )}
@@ -313,7 +368,7 @@ const Explore = () => {
         </div>
       </div>
 
-      {/* Mobile Filters Bottom Sheet Drawer */}
+      {/* Mobile Filters Bottom Sheet Drawer (Instagram / Myntra Style) */}
       {mobileFilterOpen && (
         <>
           <div
@@ -323,65 +378,92 @@ const Explore = () => {
           <div className="mobile-bottom-sheet">
             <div className="sheet-handle" />
             <div className="sheet-header">
-              <h3 className="sheet-title">Filter Crafts</h3>
+              <div className="sheet-title-box">
+                <h3 className="sheet-title">{isHindi ? 'फ़िल्टर और क्रमबद्ध करें' : 'Filter & Sort Crafts'}</h3>
+                <span className="sheet-subtitle">
+                  {isHindi ? `${products.length} शिल्प मेल खाते हैं` : `${products.length} crafts matching`}
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => setMobileFilterOpen(false)}
                 className="sheet-close-btn"
+                aria-label="Close filters"
               >
                 <X size={20} />
               </button>
             </div>
 
             <div className="sheet-body">
-              {/* Sort by */}
+              {/* Sort by Chips */}
               <div className="sheet-filter-group">
-                <label className="filter-group-label">Sort Order</label>
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="form-select"
-                >
-                  <option value="newest">Featured & Newest</option>
-                  <option value="price-asc">Price: Low to High</option>
-                  <option value="price-desc">Price: High to Low</option>
-                </select>
+                <label className="filter-group-label">{isHindi ? 'क्रमबद्ध करें' : 'Sort By'}</label>
+                <div className="sheet-chip-wrap">
+                  {[
+                    { id: 'newest', label: isHindi ? 'विशेष व नवीनतम' : 'Featured & Newest' },
+                    { id: 'price-asc', label: isHindi ? 'मूल्य: कम से अधिक' : 'Price: Low to High' },
+                    { id: 'price-desc', label: isHindi ? 'मूल्य: अधिक से कम' : 'Price: High to Low' },
+                  ].map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className={`filter-chip ${sortBy === s.id ? 'active' : ''}`}
+                      onClick={() => setSortBy(s.id)}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              {/* Category */}
+              {/* Category Chips */}
               <div className="sheet-filter-group">
-                <label className="filter-group-label">Category</label>
-                <select
-                  value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="form-select"
-                >
-                  <option value="All">All Categories</option>
+                <label className="filter-group-label">{isHindi ? 'शिल्प श्रेणी' : 'Craft Category'}</label>
+                <div className="sheet-chip-wrap">
+                  <button
+                    type="button"
+                    className={`filter-chip ${selectedCategory === 'All' ? 'active' : ''}`}
+                    onClick={() => setSelectedCategory('All')}
+                  >
+                    {isHindi ? 'सभी शिल्प' : 'All Crafts'}
+                  </button>
                   {INITIAL_CATEGORIES.map((cat) => (
-                    <option key={cat.id} value={cat.name}>{cat.name}</option>
+                    <button
+                      key={cat.id}
+                      type="button"
+                      className={`filter-chip ${selectedCategory === cat.name ? 'active' : ''}`}
+                      onClick={() => setSelectedCategory(cat.name)}
+                    >
+                      {isHindi ? (CATEGORY_NAMES_MAP[cat.name] || cat.name) : cat.name}
+                    </button>
                   ))}
-                </select>
+                </div>
               </div>
 
-              {/* Region */}
+              {/* Region Chips */}
               <div className="sheet-filter-group">
-                <label className="filter-group-label">Craft Region</label>
-                <select
-                  value={selectedRegion}
-                  onChange={(e) => setSelectedRegion(e.target.value)}
-                  className="form-select"
-                >
+                <label className="filter-group-label">{isHindi ? 'शिल्प उत्पत्ति / राज्य' : 'Craft Origin / State'}</label>
+                <div className="sheet-chip-wrap">
                   {regions.map((reg) => (
-                    <option key={reg} value={reg}>{reg}</option>
+                    <button
+                      key={reg}
+                      type="button"
+                      className={`filter-chip ${selectedRegion === reg ? 'active' : ''}`}
+                      onClick={() => setSelectedRegion(reg)}
+                    >
+                      {isHindi ? (REGIONS_MAP[reg] || reg) : (reg === 'All' ? 'All States' : reg)}
+                    </button>
                   ))}
-                </select>
+                </div>
               </div>
 
               {/* Price range */}
               <div className="sheet-filter-group">
                 <div className="price-label-row">
-                  <label className="filter-group-label">Max Price</label>
-                  <span className="price-val-tag">₹{maxPrice.toLocaleString('en-IN')}</span>
+                  <label className="filter-group-label">{isHindi ? 'अधिकतम बजट' : 'Max Budget'}</label>
+                  <span className="price-val-tag">
+                    {isHindi ? `₹${maxPrice.toLocaleString('en-IN')} तक` : `Up to ₹${maxPrice.toLocaleString('en-IN')}`}
+                  </span>
                 </div>
                 <input
                   type="range"
@@ -392,17 +474,21 @@ const Explore = () => {
                   onChange={(e) => setMaxPrice(Number(e.target.value))}
                   className="price-slider"
                 />
+                <div className="range-bounds">
+                  <span>₹500</span>
+                  <span>₹10,000+</span>
+                </div>
               </div>
 
               {/* Custom only */}
               <div className="sheet-filter-group">
-                <label className="checkbox-toggle-label">
+                <label className="checkbox-toggle-label custom-toggle-pill">
                   <input
                     type="checkbox"
                     checked={customOnly}
                     onChange={(e) => setCustomOnly(e.target.checked)}
                   />
-                  <span>Customisable Crafts Only</span>
+                  <span>{isHindi ? 'केवल अनुकूलन योग्य शिल्प दिखाएं' : 'Show Customisable Crafts Only'}</span>
                 </label>
               </div>
             </div>
@@ -411,17 +497,16 @@ const Explore = () => {
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="btn btn-secondary"
+                className="btn btn-secondary btn-reset-sheet"
               >
-                Reset
+                {isHindi ? 'सभी रीसेट करें' : 'Reset All'}
               </button>
               <button
                 type="button"
                 onClick={() => setMobileFilterOpen(false)}
-                className="btn btn-primary"
-                style={{ flex: 1 }}
+                className="btn btn-primary btn-apply-sheet"
               >
-                Apply ({products.length} Items)
+                {isHindi ? `${products.length} उत्पाद देखें` : `Show ${products.length} Products`}
               </button>
             </div>
           </div>
@@ -435,10 +520,11 @@ const Explore = () => {
           padding-bottom: var(--space-12);
         }
         .explore-header-strip {
-          background: linear-gradient(180deg, #F9F5EE 0%, #F5ECE0 100%);
+          background-color: var(--color-bg-secondary);
           padding: var(--space-8) 0 var(--space-6);
           border-bottom: 1px solid var(--color-border);
           text-align: center;
+          transition: background-color var(--transition-normal);
         }
         .explore-main-title {
           font-family: var(--font-heading);
@@ -469,10 +555,12 @@ const Explore = () => {
           padding: 12px 42px 12px 46px;
           border-radius: var(--radius-full);
           border: 1px solid var(--color-border);
-          background-color: #FFFFFF;
+          background-color: var(--color-bg-card);
+          color: var(--color-text-main);
           font-size: var(--text-sm);
           box-shadow: var(--shadow-sm);
           outline: none;
+          transition: background-color var(--transition-normal);
         }
         .explore-search-input:focus {
           border-color: var(--color-primary);
@@ -609,22 +697,75 @@ const Explore = () => {
           padding: 6px 12px;
           font-size: var(--text-sm);
         }
+        /* Mobile Bottom Sheet Drawer */
+        .mobile-drawer-backdrop {
+          position: fixed;
+          inset: 0;
+          background: rgba(15, 12, 10, 0.65);
+          backdrop-filter: blur(4px);
+          z-index: 999;
+          animation: fadeInSheet 0.25s ease-out;
+        }
+        .mobile-bottom-sheet {
+          position: fixed;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          max-height: 85vh;
+          background-color: var(--color-bg-card);
+          color: var(--color-text-main);
+          border-radius: 24px 24px 0 0;
+          border-top: 1px solid var(--color-border);
+          padding: 16px 20px calc(24px + env(safe-area-inset-bottom, 12px));
+          z-index: 1000;
+          overflow-y: auto;
+          box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.4);
+          animation: slideUpSheet 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .sheet-handle {
+          width: 44px;
+          height: 5px;
+          background-color: var(--color-border);
+          border-radius: 999px;
+          margin: 0 auto 14px auto;
+        }
         .sheet-header {
           display: flex;
           align-items: center;
           justify-content: space-between;
           margin-bottom: var(--space-4);
-          padding-bottom: var(--space-2);
+          padding-bottom: var(--space-3);
           border-bottom: 1px solid var(--color-border);
+        }
+        .sheet-title-box {
+          display: flex;
+          flex-direction: column;
         }
         .sheet-title {
           font-family: var(--font-heading);
           font-size: 1.35rem;
+          margin: 0;
+          color: var(--color-text-main);
+        }
+        .sheet-subtitle {
+          font-size: 0.75rem;
+          color: var(--color-text-muted);
         }
         .sheet-close-btn {
-          background: none;
+          background-color: var(--color-bg-secondary);
           border: none;
+          width: 34px;
+          height: 34px;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
           cursor: pointer;
+          color: var(--color-text-main);
+          transition: background-color 0.2s ease;
+        }
+        .sheet-close-btn:hover {
+          background-color: var(--color-bg-tertiary);
         }
         .sheet-body {
           display: flex;
@@ -632,10 +773,67 @@ const Explore = () => {
           gap: var(--space-4);
           margin-bottom: var(--space-6);
         }
+        .sheet-filter-group {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .sheet-chip-wrap {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        .filter-chip {
+          border: 1px solid var(--color-border);
+          background-color: var(--color-bg-secondary);
+          color: var(--color-text-secondary);
+          padding: 6px 14px;
+          border-radius: 999px;
+          font-size: 0.8rem;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+        .filter-chip:hover {
+          border-color: var(--color-primary);
+          color: var(--color-primary);
+        }
+        .filter-chip.active {
+          background-color: var(--color-primary);
+          color: #FFFFFF;
+          border-color: var(--color-primary);
+          font-weight: 600;
+          box-shadow: 0 2px 6px rgba(140, 59, 36, 0.25);
+        }
+        .custom-toggle-pill {
+          background-color: var(--color-gold-light);
+          border: 1px solid var(--color-gold-border);
+          padding: 10px 14px;
+          border-radius: var(--radius-md);
+        }
         .sheet-footer {
           display: flex;
           align-items: center;
           gap: var(--space-3);
+          padding-top: var(--space-3);
+          border-top: 1px solid var(--color-border-subtle);
+        }
+        .btn-reset-sheet {
+          flex: 0 0 auto;
+          padding: 12px 18px;
+        }
+        .btn-apply-sheet {
+          flex: 1;
+          padding: 12px;
+          font-weight: 600;
+        }
+        @keyframes slideUpSheet {
+          from { transform: translateY(100%); }
+          to { transform: translateY(0); }
+        }
+        @keyframes fadeInSheet {
+          from { opacity: 0; }
+          to { opacity: 1; }
         }
       `}</style>
     </div>

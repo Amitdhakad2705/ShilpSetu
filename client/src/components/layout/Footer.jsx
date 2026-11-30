@@ -1,8 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck, Heart, Sparkles, MapPin, Mail, Phone } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 const Footer = () => {
+  const { t, isHindi } = useLanguage();
+
   return (
     <footer className="shilpsetu-footer">
       <div className="container footer-content">
@@ -10,62 +13,59 @@ const Footer = () => {
         <div className="footer-col footer-brand-col">
           <div className="footer-logo-wrap">
             <img src="/logo.svg" alt="ShilpSetu Logo" className="footer-logo-img" />
-            <span className="footer-brand-name">ShilpSetu</span>
+            <span className="footer-brand-name">{t('brandName')}</span>
           </div>
           <p className="footer-tagline">
-            "Connecting Hands of Tradition to Hearts of the World."
+            {t('footerTagline')}
           </p>
           <p className="footer-mission-text">
-            A dedicated digital platform empowering India’s traditional master artisans through direct enquiry-based cultural commerce, preserving heritage craft genealogies.
+            {t('footerDesc')}
           </p>
           <div className="artisan-badge-pill">
             <Sparkles size={16} color="var(--color-gold)" />
-            <span>100% Verified Indian Artisans</span>
+            <span>{t('verifiedArtisansPill')}</span>
           </div>
         </div>
 
         {/* Heritage Craft Categories */}
         <div className="footer-col">
-          <h4 className="footer-heading">Craft Categories</h4>
+          <h4 className="footer-heading">{t('craftCategories')}</h4>
           <ul className="footer-links">
-            <li><Link to="/explore?category=Blue Pottery">Jaipur Blue Pottery</Link></li>
-            <li><Link to="/explore?category=Madhubani Painting">Mithila Madhubani Art</Link></li>
-            <li><Link to="/explore?category=Handwoven Textiles">Banarasi Handloom Silks</Link></li>
-            <li><Link to="/explore?category=Wooden Handicrafts">Saharanpur Wood Carvings</Link></li>
-            <li><Link to="/explore?category=Brass Art">Bastar Dhokra Brass</Link></li>
-            <li><Link to="/explore?category=Terracotta Pottery">Traditional Terracotta</Link></li>
-            <li><Link to="/explore?category=Handmade Jewellery">Tribal Silver Filigree</Link></li>
+            <li><Link to="/explore?category=Blue Pottery">{isHindi ? 'जयपुर ब्लू पॉटरी' : 'Jaipur Blue Pottery'}</Link></li>
+            <li><Link to="/explore?category=Madhubani Painting">{isHindi ? 'मिथिला मधुबनी कला' : 'Mithila Madhubani Art'}</Link></li>
+            <li><Link to="/explore?category=Handwoven Textiles">{isHindi ? 'बनारसी हथकरघा सिल्क' : 'Banarasi Handloom Silks'}</Link></li>
+            <li><Link to="/explore?category=Wooden Handicrafts">{isHindi ? 'सहारनपुर काष्ठ नक्काशी' : 'Saharanpur Wood Carvings'}</Link></li>
+            <li><Link to="/explore?category=Brass Art">{isHindi ? 'बस्तर ढोकरा पीतल शिल्प' : 'Bastar Dhokra Brass'}</Link></li>
+            <li><Link to="/explore?category=Terracotta Pottery">{isHindi ? 'पारंपरिक टेराकोटा' : 'Traditional Terracotta'}</Link></li>
+            <li><Link to="/explore?category=Handmade Jewellery">{isHindi ? 'चांदी तारकशी आभूषण' : 'Tribal Silver Filigree'}</Link></li>
           </ul>
         </div>
 
         {/* Quick Links & Community */}
         <div className="footer-col">
-          <h4 className="footer-heading">Platform</h4>
+          <h4 className="footer-heading">{t('platformLinks')}</h4>
           <ul className="footer-links">
-            <li><Link to="/explore">Explore Catalogue</Link></li>
-            <li><Link to="/artisans">Meet the Artisans</Link></li>
-            <li><Link to="/custom-order">Request Custom Order</Link></li>
-            <li><Link to="/register?role=artisan">Become a Verified Artisan</Link></li>
-            <li><Link to="/about">Our Philosophy & Story</Link></li>
-            <li><Link to="/contact">Help & Artisan Support</Link></li>
+            <li><Link to="/explore">{t('explore')}</Link></li>
+            <li><Link to="/artisans">{t('artisans')}</Link></li>
+            <li><Link to="/custom-order">{t('customOrder')}</Link></li>
+            <li><Link to="/register?role=artisan">{t('becomeArtisan')}</Link></li>
+            <li><Link to="/about">{t('about')}</Link></li>
+            <li><Link to="/contact">{t('support')}</Link></li>
+            <li><Link to="/admin/login" style={{ opacity: 0.85 }}>{isHindi ? '🛡️ एडमिन कंसोल' : '🛡️ Admin Console'}</Link></li>
           </ul>
         </div>
 
         {/* Academic Project Accreditation & Contact */}
         <div className="footer-col footer-academic-col">
-          <h4 className="footer-heading">Academic Accreditation</h4>
-          <div className="academic-card">
-            <p className="academic-title">B.Tech Final Year Capstone Project</p>
-            <p className="academic-dept">Computer Science & Engineering (CSE)</p>
-            <p className="academic-college">Truba Institute of Engineering and Information Technology, Bhopal</p>
-            <p className="academic-univ">Rajiv Gandhi Proudyogiki Vishwavidyalaya (RGPV)</p>
-            <p className="academic-session">Academic Session: 2026–27</p>
-          </div>
-
+          <h4 className="footer-heading">{t('contactSupport')}</h4>
           <div className="footer-contact-items">
             <div className="contact-item">
               <Mail size={14} />
               <span>contact@shilpsetu.in</span>
+            </div>
+            <div className="contact-item">
+              <Phone size={14} />
+              <span>+91 94140 12345 (24x7)</span>
             </div>
             <div className="contact-item">
               <MapPin size={14} />
@@ -78,15 +78,15 @@ const Footer = () => {
       <div className="footer-bottom-bar">
         <div className="container footer-bottom-inner">
           <p className="copyright-text">
-            © {new Date().getFullYear()} ShilpSetu Platform. Developed for B.Tech Major Project (Truba / RGPV).
+            © {new Date().getFullYear()} {t('brandName')}. {t('copyright')}
           </p>
           <div className="footer-legal-links">
-            <Link to="/about">Privacy Policy</Link>
+            <Link to="/about">{isHindi ? 'गोपनीयता नीति' : 'Privacy Policy'}</Link>
             <span>•</span>
-            <Link to="/about">Terms & Conditions</Link>
+            <Link to="/about">{isHindi ? 'नियम व शर्तें' : 'Terms & Conditions'}</Link>
             <span>•</span>
             <span className="made-with-love">
-              Made with <Heart size={12} color="#D9381E" style={{ display: 'inline', margin: '0 2px' }} /> for Indian Heritage
+              {isHindi ? 'भारत की धरोहर के लिए' : 'Made with'} <Heart size={12} color="#D9381E" style={{ display: 'inline', margin: '0 2px' }} /> {isHindi ? 'समर्पित' : 'for Indian Heritage'}
             </span>
           </div>
         </div>

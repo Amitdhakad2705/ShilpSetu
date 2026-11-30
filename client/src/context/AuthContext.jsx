@@ -173,6 +173,22 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('shilpsetu_artisan', JSON.stringify(updatedProfile));
     }
   };
+    // 🟢 Google One-Tap Login Function
+  const loginWithGoogle = async (googleData) => {
+    const googleUser = {
+      id: 'google_' + Date.now(),
+      name: googleData.name || 'Amit Dhakad',
+      email: googleData.email || 'amitdhakad206@gmail.com',
+      avatar: googleData.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
+      role: 'customer',
+      accountStatus: 'active',
+    };
+
+    localStorage.setItem('shilpsetu_token', 'google_oauth_token_' + Date.now());
+    localStorage.setItem('shilpsetu_user', JSON.stringify(googleUser));
+    setUser(googleUser);
+    return { success: true, user: googleUser };
+  };
 
   return (
     <AuthContext.Provider
@@ -185,6 +201,7 @@ export const AuthProvider = ({ children }) => {
         logout,
         mockLogin,
         updateProfile,
+        loginWithGoogle,
         isAuthenticated: !!user,
         isCustomer: user?.role === 'customer',
         isArtisan: user?.role === 'artisan',

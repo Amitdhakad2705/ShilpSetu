@@ -1,27 +1,30 @@
 import React from 'react';
 import { ShieldCheck, MessageCircle, Sparkles, Leaf } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 const ValuePillars = () => {
+  const { t } = useLanguage();
+
   const pillars = [
     {
       icon: <ShieldCheck size={28} color="var(--color-primary)" />,
-      title: 'Authenticity Guaranteed',
-      desc: 'Each craft is made with traditional techniques—natural mineral pigments, quartz paste, handloom fibers, and organic beeswax.',
+      title: t('pillar1Title'),
+      desc: t('pillar1Desc'),
     },
     {
       icon: <MessageCircle size={28} color="var(--color-gold-dark)" />,
-      title: 'Direct Artisan Dialogue',
-      desc: 'Enquire directly with master craftsmen. Discuss dimensions, motifs, and timelines without middleman distortion.',
+      title: t('pillar2Title'),
+      desc: t('pillar2Desc'),
     },
     {
       icon: <Sparkles size={28} color="var(--color-green)" />,
-      title: 'Custom Heritage Orders',
-      desc: 'Commission bespoke ceremonial sets, wedding gifts, family nameplates, and bespoke architectural carvings.',
+      title: t('pillar3Title'),
+      desc: t('pillar3Desc'),
     },
     {
       icon: <Leaf size={28} color="var(--color-primary)" />,
-      title: 'Zero Brokerage Impact',
-      desc: '100% of agreed value reaches the artisan household directly, sustaining multi-generational craft traditions.',
+      title: t('pillar4Title'),
+      desc: t('pillar4Desc'),
     },
   ];
 
@@ -63,11 +66,12 @@ const ValuePillars = () => {
         }
         .pillar-card {
           padding: var(--space-6);
-          background-color: #FFFFFF;
+          background-color: var(--color-bg-card);
           border-radius: var(--radius-lg);
           border: 1px solid var(--color-border);
           display: flex;
           flex-direction: column;
+          transition: background-color var(--transition-normal);
         }
         .pillar-icon-box {
           width: 56px;

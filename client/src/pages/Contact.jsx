@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { Mail, Phone, MapPin, Send, MessageCircle, Sparkles } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
+import { useLanguage } from '../context/LanguageContext';
 
 const Contact = () => {
   const { success } = useToast();
+  const { language } = useLanguage();
+  const isHindi = language === 'hi';
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState('');
@@ -12,7 +15,7 @@ const Contact = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    success('Message sent! ShilpSetu team will respond within 24 hours.');
+    success(isHindi ? 'संदेश भेजा गया! शिल्पसेतु टीम 24 घंटों में संपर्क करेगी।' : 'Message sent! ShilpSetu team will respond within 24 hours.');
     setSubmitted(true);
   };
 
@@ -20,10 +23,12 @@ const Contact = () => {
     <div className="contact-page-view">
       <div className="contact-hero-strip">
         <div className="container">
-          <span className="contact-eyebrow">Artisan & Customer Support</span>
-          <h1 className="contact-title">Get in Touch with ShilpSetu</h1>
+          <span className="contact-eyebrow">{isHindi ? 'कारीगर व ग्राहक सहायता' : 'Artisan & Customer Support'}</span>
+          <h1 className="contact-title">{isHindi ? 'शिल्पसेतु से संपर्क करें' : 'Get in Touch with ShilpSetu'}</h1>
           <p className="contact-sub">
-            Have questions regarding craft authenticity, artisan onboarding, or custom orders? We are here to help.
+            {isHindi
+              ? 'शिल्प प्रामाणिकता, कारीगर पंजीकरण या कस्टम ऑर्डर के बारे में प्रश्न? हम आपकी सहायता के लिए उपस्थित हैं।'
+              : 'Have questions regarding craft authenticity, artisan onboarding, or custom orders? We are here to help.'}
           </p>
         </div>
       </div>
@@ -32,16 +37,18 @@ const Contact = () => {
         <div className="contact-layout-grid">
           {/* Contact Details Card */}
           <div className="contact-info-card card">
-            <h2 className="info-card-title">Direct Inquiries</h2>
+            <h2 className="info-card-title">{isHindi ? 'सीधी पूछताछ व विवरण' : 'Direct Inquiries'}</h2>
             <p className="info-card-text">
-              ShilpSetu is dedicated to traditional Indian craft preservation and direct artisan inclusion.
+              {isHindi
+                ? 'शिल्पसेतु पारंपरिक भारतीय शिल्प संरक्षण और प्रत्यक्ष कारीगर समावेशन के लिए समर्पित है।'
+                : 'ShilpSetu is dedicated to traditional Indian craft preservation and direct artisan inclusion.'}
             </p>
 
             <div className="contact-details-list">
               <div className="detail-item">
                 <div className="detail-icon"><Mail size={18} /></div>
                 <div>
-                  <span className="detail-label">Email Support</span>
+                  <span className="detail-label">{isHindi ? 'ईमेल सहायता' : 'Email Support'}</span>
                   <span className="detail-val">support@shilpsetu.in</span>
                 </div>
               </div>
@@ -49,7 +56,7 @@ const Contact = () => {
               <div className="detail-item">
                 <div className="detail-icon"><Phone size={18} /></div>
                 <div>
-                  <span className="detail-label">Artisan Helpline</span>
+                  <span className="detail-label">{isHindi ? 'कारीगर हेल्पलाइन' : 'Artisan Helpline'}</span>
                   <span className="detail-val">+91 9876543210</span>
                 </div>
               </div>
@@ -57,7 +64,7 @@ const Contact = () => {
               <div className="detail-item">
                 <div className="detail-icon"><MapPin size={18} /></div>
                 <div>
-                  <span className="detail-label">Project Origin</span>
+                  <span className="detail-label">{isHindi ? 'परियोजना उत्पत्ति' : 'Project Origin'}</span>
                   <span className="detail-val">Truba Institute of Engineering & IT, Bhopal (MP)</span>
                 </div>
               </div>
@@ -74,21 +81,21 @@ const Contact = () => {
             {submitted ? (
               <div style={{ textAlign: 'center', padding: '40px 0' }}>
                 <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.6rem', marginBottom: '8px' }}>
-                  Message Received!
+                  {isHindi ? 'संदेश प्राप्त हुआ!' : 'Message Received!'}
                 </h3>
                 <p style={{ color: 'var(--color-text-muted)' }}>
-                  Thank you for reaching out. A coordinator will connect with you shortly.
+                  {isHindi ? 'संपर्क करने के लिए धन्यवाद। समन्वयक शीघ्र ही आपसे संपर्क करेंगे।' : 'Thank you for reaching out. A coordinator will connect with you shortly.'}
                 </p>
               </div>
             ) : (
               <form onSubmit={handleSubmit}>
-                <h2 className="form-box-title">Send Us a Message</h2>
+                <h2 className="form-box-title">{isHindi ? 'हमें संदेश भेजें' : 'Send Us a Message'}</h2>
 
                 <div className="form-group">
-                  <label className="form-label">Your Name</label>
+                  <label className="form-label">{isHindi ? 'आपका नाम' : 'Your Name'}</label>
                   <input
                     type="text"
-                    placeholder="Enter your name"
+                    placeholder={isHindi ? 'अपना नाम दर्ज करें' : 'Enter your name'}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="form-input"
@@ -97,10 +104,10 @@ const Contact = () => {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">Email Address</label>
+                  <label className="form-label">{isHindi ? 'ईमेल पता' : 'Email Address'}</label>
                   <input
                     type="email"
-                    placeholder="Enter your email"
+                    placeholder={isHindi ? 'अपना ईमेल दर्ज करें' : 'Enter your email'}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="form-input"
@@ -109,10 +116,10 @@ const Contact = () => {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">Subject</label>
+                  <label className="form-label">{isHindi ? 'विषय' : 'Subject'}</label>
                   <input
                     type="text"
-                    placeholder="e.g. Inquiring about Artisan Onboarding"
+                    placeholder={isHindi ? 'उदा. कारीगर पंजीकरण के संबंध में' : 'e.g. Inquiring about Artisan Onboarding'}
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
                     className="form-input"
@@ -121,10 +128,10 @@ const Contact = () => {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">Message</label>
+                  <label className="form-label">{isHindi ? 'संदेश' : 'Message'}</label>
                   <textarea
                     rows="4"
-                    placeholder="How can we assist you?"
+                    placeholder={isHindi ? 'हम आपकी किस प्रकार सहायता कर सकते हैं?' : 'How can we assist you?'}
                     value={msg}
                     onChange={(e) => setMsg(e.target.value)}
                     className="form-textarea"
@@ -133,7 +140,7 @@ const Contact = () => {
                 </div>
 
                 <button type="submit" className="btn btn-primary btn-block btn-lg">
-                  <Send size={18} /> Send Message
+                  <Send size={18} /> {isHindi ? 'संदेश भेजें' : 'Send Message'}
                 </button>
               </form>
             )}
@@ -148,10 +155,11 @@ const Contact = () => {
           padding-bottom: var(--space-16);
         }
         .contact-hero-strip {
-          background: linear-gradient(180deg, #F9F5EE 0%, #F5ECE0 100%);
+          background-color: var(--color-bg-secondary);
           padding: var(--space-8) 0 var(--space-6);
           border-bottom: 1px solid var(--color-border);
           text-align: center;
+          transition: background-color var(--transition-normal);
         }
         .contact-eyebrow {
           font-size: 0.72rem;
@@ -189,10 +197,11 @@ const Contact = () => {
           }
         }
         .contact-info-card {
-          background: #FFFFFF;
+          background-color: var(--color-bg-card);
           padding: var(--space-6);
           border-radius: var(--radius-xl);
           border: 1px solid var(--color-border);
+          transition: background-color var(--transition-normal);
         }
         .info-card-title {
           font-family: var(--font-heading);
@@ -249,10 +258,11 @@ const Contact = () => {
           gap: 8px;
         }
         .contact-form-card {
-          background: #FFFFFF;
+          background-color: var(--color-bg-card);
           padding: var(--space-6);
           border-radius: var(--radius-xl);
           border: 1px solid var(--color-border);
+          transition: background-color var(--transition-normal);
         }
         .form-box-title {
           font-family: var(--font-heading);

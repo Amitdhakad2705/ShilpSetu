@@ -14,6 +14,7 @@ import {
   ExternalLink,
   AlertCircle,
   ShieldAlert,
+  Compass,
 } from 'lucide-react';
 
 const ArtisanLayout = () => {
@@ -47,11 +48,20 @@ const ArtisanLayout = () => {
 
           <div className="artisan-top-actions">
             <Link
+              to="/customer/dashboard"
+              className="btn btn-outline btn-sm switch-customer-top-btn"
+              title="Go to your customer account and wishlist"
+            >
+              <User size={15} />
+              <span>Customer Account</span>
+            </Link>
+
+            <Link
               to={`/artisans/${artisanProfile?._id || user?.id || 'artisan_1'}`}
               className="btn btn-secondary btn-sm preview-store-btn"
               target="_blank"
             >
-              <span>View Public Storefront</span>
+              <span>View Storefront</span>
               <ExternalLink size={14} />
             </Link>
 
@@ -146,6 +156,27 @@ const ArtisanLayout = () => {
                 <Store size={18} />
                 <span>Storefront</span>
               </NavLink>
+
+              <div className="artisan-nav-divider" />
+              <div className="artisan-nav-subhead">CUSTOMER VIEW</div>
+
+              <NavLink
+                to="/customer/dashboard"
+                className="artisan-nav-item"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <User size={18} />
+                <span>My Customer Account</span>
+              </NavLink>
+
+              <NavLink
+                to="/"
+                className="artisan-nav-item"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <Compass size={18} />
+                <span>Explore Marketplace</span>
+              </NavLink>
             </nav>
           </aside>
 
@@ -176,6 +207,10 @@ const ArtisanLayout = () => {
           <MessageSquare size={18} />
           <span>Enquiries</span>
         </NavLink>
+        <NavLink to="/customer/dashboard" className="bottom-tab">
+          <User size={18} />
+          <span>Buyer View</span>
+        </NavLink>
       </nav>
 
       <style>{`
@@ -192,7 +227,7 @@ const ArtisanLayout = () => {
           }
         }
         .artisan-top-nav {
-          background-color: #FFFFFF;
+          background-color: var(--color-bg-card);
           border-bottom: 1px solid var(--color-border);
           height: 64px;
           display: flex;
@@ -200,6 +235,7 @@ const ArtisanLayout = () => {
           position: sticky;
           top: 0;
           z-index: var(--z-header);
+          transition: background-color var(--transition-normal);
         }
         .artisan-nav-inner {
           display: flex;
@@ -276,11 +312,12 @@ const ArtisanLayout = () => {
           flex: 1;
         }
         .artisan-sidebar {
-          background: #FFFFFF;
+          background-color: var(--color-bg-card);
           border: 1px solid var(--color-border);
           border-radius: var(--radius-lg);
           padding: var(--space-4);
           display: none;
+          transition: background-color var(--transition-normal);
         }
         @media (min-width: 1024px) {
           .artisan-sidebar {
@@ -294,7 +331,7 @@ const ArtisanLayout = () => {
           left: 0;
           right: 0;
           bottom: var(--height-bottom-nav);
-          background: #FFFFFF;
+          background-color: var(--color-bg-card);
           z-index: var(--z-drawer);
           border-radius: 0;
           overflow-y: auto;
@@ -360,20 +397,51 @@ const ArtisanLayout = () => {
           color: var(--color-primary);
           font-weight: 600;
         }
-        .mobile-artisan-bottom-nav {
-          position: fixed;
-          bottom: 0;
-          left: 0;
-          right: 0;
-          height: calc(var(--height-bottom-nav) + var(--safe-bottom));
-          padding-bottom: var(--safe-bottom);
-          background-color: #FFFFFF;
-          border-top: 1px solid var(--color-border);
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
+        .artisan-nav-divider {
+          height: 1px;
+          background-color: var(--color-border);
+          margin: 14px 10px 8px;
+        }
+        .artisan-nav-subhead {
+          font-size: 0.65rem;
+          font-weight: 700;
+          color: var(--color-text-light);
+          padding: 4px 12px;
+          letter-spacing: 0.06em;
+        }
+        .switch-customer-top-btn {
+          display: inline-flex;
           align-items: center;
-          z-index: var(--z-bottom-nav);
-          box-shadow: var(--shadow-bottom-nav);
+          gap: 6px;
+        }
+        .mobile-artisan-bottom-nav {
+          display: none !important;
+        }
+        @media (max-width: 1023px) {
+          .mobile-artisan-bottom-nav {
+            display: grid !important;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: calc(var(--height-bottom-nav) + var(--safe-bottom));
+            padding-bottom: var(--safe-bottom);
+            background-color: var(--color-bg-card);
+            border-top: 1px solid var(--color-border);
+            grid-template-columns: repeat(5, 1fr) !important;
+            align-items: center;
+            z-index: var(--z-bottom-nav);
+            box-shadow: var(--shadow-bottom-nav);
+            transition: background-color var(--transition-normal);
+          }
+        }
+        @media (min-width: 1024px) {
+          .mobile-artisan-bottom-nav {
+            display: none !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+            height: 0 !important;
+          }
         }
         .bottom-tab {
           display: flex;

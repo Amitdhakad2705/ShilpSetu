@@ -2,10 +2,13 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import ProductCard from '../components/products/ProductCard';
 import { useWishlist } from '../context/WishlistContext';
+import { useLanguage } from '../context/LanguageContext';
 import { Heart, Compass, Trash2 } from 'lucide-react';
 
 const Wishlist = () => {
   const { wishlist, wishlistCount } = useWishlist();
+  const { language } = useLanguage();
+  const isHindi = language === 'hi';
 
   return (
     <div className="wishlist-page-view">
@@ -13,10 +16,12 @@ const Wishlist = () => {
         <div className="container">
           <div className="wishlist-title-wrap">
             <Heart size={28} color="var(--color-primary)" fill="var(--color-primary)" />
-            <h1 className="wishlist-heading">My Saved Heritage Crafts</h1>
+            <h1 className="wishlist-heading">{isHindi ? 'मेरे सहेजे गए शिल्प' : 'My Saved Heritage Crafts'}</h1>
           </div>
           <p className="wishlist-sub">
-            Review your shortlisted traditional artifacts and enquire directly when ready.
+            {isHindi
+              ? 'अपनी पसंदीदा पारंपरिक कृतियों की समीक्षा करें और तैयार होने पर सीधे पूछताछ करें।'
+              : 'Review your shortlisted traditional artifacts and enquire directly when ready.'}
           </p>
         </div>
       </div>
@@ -25,7 +30,11 @@ const Wishlist = () => {
         {wishlistCount > 0 ? (
           <>
             <div className="wishlist-count-bar">
-              <span>{wishlistCount} craft{wishlistCount > 1 ? 's' : ''} in your wishlist</span>
+              <span>
+                {isHindi
+                  ? `आपकी पसंदीदा सूची में ${wishlistCount} शिल्प`
+                  : `${wishlistCount} craft${wishlistCount > 1 ? 's' : ''} in your wishlist`}
+              </span>
             </div>
 
             <div className="product-grid">
@@ -39,12 +48,16 @@ const Wishlist = () => {
             <div className="empty-state-icon">
               <Heart size={32} />
             </div>
-            <h2 className="empty-state-title">Your Wishlist is Empty</h2>
+            <h2 className="empty-state-title">
+              {isHindi ? 'आपकी पसंदीदा सूची खाली है' : 'Your Wishlist is Empty'}
+            </h2>
             <p className="empty-state-text">
-              Save handcrafted creations from across India as you explore. Click the heart icon on any craft card to add it here.
+              {isHindi
+                ? 'शिल्प खोजते समय भारत भर की हस्तनिर्मित कृतियों को सहेजें। जोड़ने के लिए किसी भी कार्ड पर दिल के आइकन पर क्लिक करें।'
+                : 'Save handcrafted creations from across India as you explore. Click the heart icon on any craft card to add it here.'}
             </p>
             <Link to="/explore" className="btn btn-primary">
-              <Compass size={18} /> Discover Authentic Crafts
+              <Compass size={18} /> {isHindi ? 'प्रामाणिक शिल्प खोजें' : 'Discover Authentic Crafts'}
             </Link>
           </div>
         )}
@@ -57,10 +70,11 @@ const Wishlist = () => {
           padding-bottom: var(--space-16);
         }
         .wishlist-header-strip {
-          background: linear-gradient(180deg, #F9F5EE 0%, #F5ECE0 100%);
+          background-color: var(--color-bg-secondary);
           padding: var(--space-8) 0 var(--space-6);
           border-bottom: 1px solid var(--color-border);
           text-align: center;
+          transition: background-color var(--transition-normal);
         }
         .wishlist-title-wrap {
           display: flex;

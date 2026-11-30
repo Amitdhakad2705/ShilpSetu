@@ -256,7 +256,7 @@ const ManageEnquiries = () => {
           })}
         </div>
       ) : (
-        <div className="empty-state card" style={{ background: '#FFFFFF', padding: '60px 24px' }}>
+        <div className="empty-state card" style={{ background: 'var(--color-bg-card)', padding: '60px 24px' }}>
           <div className="empty-state-icon">
             <MessageSquare size={32} />
           </div>
@@ -315,10 +315,11 @@ const ManageEnquiries = () => {
           gap: var(--space-4);
         }
         .artisan-enquiry-card {
-          background: #FFFFFF;
+          background-color: var(--color-bg-card);
           padding: var(--space-6);
           border-radius: var(--radius-xl);
           border: 1px solid var(--color-border);
+          transition: background-color var(--transition-normal);
         }
         .enquiry-card-top {
           display: flex;

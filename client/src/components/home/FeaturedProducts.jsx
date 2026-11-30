@@ -3,9 +3,20 @@ import { Link } from 'react-router-dom';
 import ProductCard from '../products/ProductCard';
 import api from '../../services/api';
 import { INITIAL_PRODUCTS } from '../../data/mockData';
+import { useLanguage } from '../../context/LanguageContext';
 import { Sparkles, ArrowRight } from 'lucide-react';
 
+const CATEGORY_NAMES_MAP = {
+  All: { en: 'All', hi: 'सभी' },
+  'Blue Pottery': { en: 'Blue Pottery', hi: 'ब्लू पॉटरी' },
+  'Madhubani Painting': { en: 'Madhubani Painting', hi: 'मधुबनी कला' },
+  'Wooden Handicrafts': { en: 'Wooden Handicrafts', hi: 'काष्ठ शिल्प' },
+  'Terracotta Pottery': { en: 'Terracotta Pottery', hi: 'टेराकोटा' },
+  'Brass Art': { en: 'Brass Art', hi: 'पीतल शिल्प' },
+};
+
 const FeaturedProducts = () => {
+  const { t, isHindi } = useLanguage();
   const [products, setProducts] = useState(INITIAL_PRODUCTS.slice(0, 8));
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [loading, setLoading] = useState(false);
@@ -47,11 +58,11 @@ const FeaturedProducts = () => {
       <div className="container">
         <div className="section-head-center">
           <div className="eyebrow-badge">
-            <Sparkles size={14} /> Master Craft Creations
+            <Sparkles size={14} /> {t('masterCreations')}
           </div>
-          <h2 className="section-title">Handmade Masterpieces Ready for Enquiry</h2>
+          <h2 className="section-title">{t('readyForEnquiry')}</h2>
           <p className="section-subtext">
-            Each creation is individually handcrafted by certified master artisans across Rajasthan, Bihar, and Uttar Pradesh.
+            {t('featuredSubtitle')}
           </p>
 
           {/* Filter Pills */}
@@ -63,7 +74,7 @@ const FeaturedProducts = () => {
                 onClick={() => setSelectedCategory(cat)}
                 className={`tab-pill-btn ${selectedCategory === cat ? 'active' : ''}`}
               >
-                {cat}
+                {CATEGORY_NAMES_MAP[cat]?.[isHindi ? 'hi' : 'en'] || cat}
               </button>
             ))}
           </div>
@@ -78,7 +89,7 @@ const FeaturedProducts = () => {
 
         <div className="explore-all-cta">
           <Link to="/explore" className="btn btn-primary btn-lg">
-            <span>Explore Complete Craft Catalogue</span>
+            <span>{t('exploreCatalogue')}</span>
             <ArrowRight size={18} />
           </Link>
         </div>
@@ -87,7 +98,8 @@ const FeaturedProducts = () => {
       <style>{`
         .featured-section {
           padding: var(--space-12) 0;
-          background-color: #FFFFFF;
+          background-color: var(--color-bg-card);
+          transition: background-color var(--transition-normal);
         }
         .section-head-center {
           text-align: center;

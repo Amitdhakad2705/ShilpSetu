@@ -38,6 +38,23 @@ const MyProducts = () => {
     setProducts([...localCreated, ...defaultProds]);
   };
 
+  const handleToggleStock = async (productId, currentStatus) => {
+    const nextStatus = currentStatus === 'in_stock' ? 'made_to_order' : 'in_stock';
+    setProducts((prev) =>
+      prev.map((p) =>
+        (p._id || p.id) === productId ? { ...p, availability: nextStatus } : p
+      )
+    );
+    try {
+      await api.patch(`/products/${productId}`, { availability: nextStatus }).catch(() => {});
+    } catch {}
+    success(
+      nextStatus === 'in_stock'
+        ? 'Stock updated: In Stock & Ready to Ship!'
+        : 'Stock updated: Made to Order (Out of Stock)'
+    );
+  };
+
   const handleDelete = async (productId) => {
     if (!window.confirm('Are you sure you want to delete this handcrafted listing?')) {
       return;
@@ -101,7 +118,18 @@ const MyProducts = () => {
                   </div>
 
                   <h3 className="item-title">{prod.title}</h3>
-                  <span className="item-price">₹{prod.price.toLocaleString('en-IN')}</span>
+                  <div className="item-price-stock-row">
+                    <span className="item-price">₹{prod.price.toLocaleString('en-IN')}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleStock(id, prod.availability || 'in_stock')}
+                      className={`stock-pill-btn ${(prod.availability || 'in_stock') === 'in_stock' ? 'in-stock' : 'out-stock'}`}
+                      title="Click to toggle Stock Status"
+                    >
+                      <span className="dot" />
+                      <span>{(prod.availability || 'in_stock') === 'in_stock' ? 'In Stock' : 'Made to Order'}</span>
+                    </button>
+                  </div>
 
                   {prod.moderationStatus === 'pending' && (
                     <div className="moderation-notice pending">
@@ -138,7 +166,7 @@ const MyProducts = () => {
           })}
         </div>
       ) : (
-        <div className="empty-state card" style={{ background: '#FFFFFF', padding: '60px 24px' }}>
+        <div className="empty-state card" style={{ background: 'var(--color-bg-card)', padding: '60px 24px' }}>
           <div className="empty-state-icon">
             <Sparkles size={32} />
           </div>
@@ -190,12 +218,13 @@ const MyProducts = () => {
           }
         }
         .artisan-product-item {
-          background: #FFFFFF;
+          background-color: var(--color-bg-card);
           border-radius: var(--radius-lg);
           border: 1px solid var(--color-border);
           overflow: hidden;
           display: flex;
           flex-direction: column;
+          transition: background-color var(--transition-normal);
         }
         .item-thumb-box {
           position: relative;
@@ -238,11 +267,48 @@ const MyProducts = () => {
           -webkit-box-orient: vertical;
           overflow: hidden;
         }
+        .item-price-stock-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: var(--space-3);
+          gap: 8px;
+        }
         .item-price {
           font-size: 1.15rem;
           font-weight: 700;
           color: var(--color-primary);
-          margin-bottom: var(--space-3);
+        }
+        .stock-pill-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          border: none;
+          padding: 3px 8px;
+          border-radius: 999px;
+          cursor: pointer;
+          font-size: 0.72rem;
+          font-weight: 600;
+          transition: all 0.2s ease;
+        }
+        .stock-pill-btn.in-stock {
+          background: #DCFCE7;
+          color: #15803D;
+        }
+        .stock-pill-btn.out-stock {
+          background: #FEF3C7;
+          color: #B45309;
+        }
+        .stock-pill-btn .dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+        }
+        .stock-pill-btn.in-stock .dot {
+          background: #16A34A;
+        }
+        .stock-pill-btn.out-stock .dot {
+          background: #D97706;
         }
         .moderation-notice {
           padding: 8px 10px;

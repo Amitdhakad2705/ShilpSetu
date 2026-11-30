@@ -1,11 +1,32 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
-import { MessageSquare, Clock, ArrowLeft, Send, Sparkles, AlertCircle } from 'lucide-react';
+import { MessageSquare, Clock, ArrowLeft, Send, Sparkles, AlertCircle, Check } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
+
+const getTrackingStages = (isHindi) => [
+  { id: 'sent', label: isHindi ? '1. पूछताछ भेजी' : '1. Enquiry Sent', desc: isHindi ? 'शिल्पकार को प्राप्त' : 'Received by Artisan' },
+  { id: 'accepted', label: isHindi ? '2. स्वीकृति' : '2. Artisan Accepted', desc: isHindi ? 'मूल्य व विवरण तय' : 'Price & Specs Agreed' },
+  { id: 'crafting', label: isHindi ? '3. निर्माण जारी' : '3. Handcrafting', desc: isHindi ? 'कार्यशाला में' : 'In Workshop Studio' },
+  { id: 'dispatched', label: isHindi ? '4. भेजा गया' : '4. Dispatched', desc: isHindi ? 'कूरियर द्वारा' : 'Secure Heritage Courier' },
+  { id: 'delivered', label: isHindi ? '5. प्राप्त हुआ' : '5. Delivered', desc: isHindi ? 'सफलतापूर्वक सुपुर्द' : 'Authentic Handover' },
+];
+
+const getStageIndex = (status) => {
+  if (status === 'completed' || status === 'delivered') return 4;
+  if (status === 'dispatched') return 3;
+  if (status === 'crafting' || status === 'in_progress') return 2;
+  if (status === 'accepted' || status === 'in_discussion') return 1;
+  return 0; // new / sent
+};
 
 const MyEnquiries = () => {
+  const { language, t } = useLanguage();
+  const isHindi = language === 'hi';
   const [enquiries, setEnquiries] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const trackingStages = getTrackingStages(isHindi);
 
   useEffect(() => {
     const fetchMyEnquiries = async () => {
@@ -53,29 +74,33 @@ const MyEnquiries = () => {
       <div className="container" style={{ maxWidth: '860px' }}>
         <div className="enquiries-top-bar">
           <Link to="/customer/dashboard" className="btn btn-secondary btn-sm">
-            <ArrowLeft size={16} /> Dashboard
+            <ArrowLeft size={16} /> {isHindi ? 'डैशबोर्ड' : 'Dashboard'}
           </Link>
           <Link to="/custom-order" className="btn btn-primary btn-sm">
-            <Send size={16} /> New Commission
+            <Send size={16} /> {isHindi ? 'नया ऑर्डर' : 'New Commission'}
           </Link>
         </div>
 
         <div className="page-header-block">
-          <h1 className="enquiries-main-heading">My Craft Enquiries & Commissions</h1>
+          <h1 className="enquiries-main-heading">
+            {isHindi ? 'मेरी शिल्प पूछताछ व ऑर्डर्स' : 'My Craft Enquiries & Commissions'}
+          </h1>
           <p className="enquiries-subheading">
-            Direct communications sent to verified master craftsmen across India
+            {isHindi
+              ? 'भारत के प्रमाणित मुख्य शिल्पकारों को भेजे गए सीधे संदेश'
+              : 'Direct communications sent to verified master craftsmen across India'}
           </p>
         </div>
 
         {loading ? (
           <div style={{ textAlign: 'center', padding: '40px 0' }}>
             <div className="spinner" style={{ margin: '0 auto 12px' }} />
-            <p>Loading enquiries...</p>
+            <p>{isHindi ? 'पूछताछ लोड हो रही है...' : 'Loading enquiries...'}</p>
           </div>
         ) : enquiries.length > 0 ? (
           <div className="enquiries-timeline-stack">
             {enquiries.map((enq) => {
-              const title = enq.productId?.title || enq.productTitle || 'Custom Craft Commission';
+              const title = enq.productId?.title || enq.productTitle || (isHindi ? 'कस्टम शिल्प ऑर्डर' : 'Custom Craft Commission');
               const price = enq.productId?.price ? `₹${enq.productId.price.toLocaleString('en-IN')}` : null;
 
               return (
@@ -83,10 +108,16 @@ const MyEnquiries = () => {
                   <div className="enquiry-card-header">
                     <div>
                       <span className="enquiry-type-tag">
-                        {enq.type === 'custom_order' ? 'Bespoke Commission' : 'Product Enquiry'}
+                        {enq.type === 'custom_order'
+                          ? (isHindi ? 'कस्टम ऑर्डर' : 'Bespoke Commission')
+                          : (isHindi ? 'उत्पाद पूछताछ' : 'Product Enquiry')}
                       </span>
                       <h3 className="enquiry-card-product">{title}</h3>
-                      {price && <span className="enquiry-product-price">Reference Price: {price}</span>}
+                      {price && (
+                        <span className="enquiry-product-price">
+                          {isHindi ? `संदर्भ मूल्य: ${price}` : `Reference Price: ${price}`}
+                        </span>
+                      )}
                     </div>
 
                     <div className="status-badge-wrap">
@@ -97,25 +128,53 @@ const MyEnquiries = () => {
                   </div>
 
                   <div className="enquiry-card-body">
+                    {/* Live Order Tracking 5-Step Stepper */}
+                    <div className="order-live-tracker">
+                      <span className="tracker-title">
+                        {isHindi ? 'ऑर्डर व निर्माण प्रगति ट्रैकर' : 'Order & Commission Progress Tracker'}
+                      </span>
+                      <div className="tracker-stepper-wrap">
+                        {trackingStages.map((stg, idx) => {
+                          const currentStage = getStageIndex(enq.status);
+                          const isDone = idx <= currentStage;
+                          const isCurrent = idx === currentStage;
+                          return (
+                            <div
+                              key={stg.id}
+                              className={`tracker-step-node ${isDone ? 'step-done' : ''} ${isCurrent ? 'step-current' : ''}`}
+                            >
+                              <div className="step-circle">
+                                {isDone ? <Check size={12} strokeWidth={3} /> : idx + 1}
+                              </div>
+                              <span className="step-name">{stg.label}</span>
+                              <span className="step-desc">{stg.desc}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
                     <p className="enquiry-original-message">
-                      <strong>Your Requirement:</strong> {enq.message}
+                      <strong>{isHindi ? 'आपकी आवश्यकता:' : 'Your Requirement:'}</strong> {enq.message}
                     </p>
 
                     <div className="enquiry-specs-grid">
                       {enq.quantity && (
                         <div className="spec-item">
-                          <span className="spec-label">Quantity</span>
-                          <span className="spec-val">{enq.quantity} unit(s)</span>
+                          <span className="spec-label">{isHindi ? 'मात्रा' : 'Quantity'}</span>
+                          <span className="spec-val">
+                            {isHindi ? `${enq.quantity} इकाई` : `${enq.quantity} unit(s)`}
+                          </span>
                         </div>
                       )}
                       {enq.budget && (
                         <div className="spec-item">
-                          <span className="spec-label">Estimated Budget</span>
+                          <span className="spec-label">{isHindi ? 'अनुमानित बजट' : 'Estimated Budget'}</span>
                           <span className="spec-val">₹{Number(enq.budget).toLocaleString('en-IN')}</span>
                         </div>
                       )}
                       <div className="spec-item">
-                        <span className="spec-label">Submission Date</span>
+                        <span className="spec-label">{isHindi ? 'भेजने की तिथि' : 'Submission Date'}</span>
                         <span className="spec-val">{new Date(enq.createdAt).toLocaleDateString()}</span>
                       </div>
                     </div>
@@ -124,7 +183,7 @@ const MyEnquiries = () => {
                       <div className="artisan-response-box">
                         <div className="artisan-response-head">
                           <Sparkles size={14} color="var(--color-primary)" />
-                          <span>Artisan Workshop Response & Updates:</span>
+                          <span>{isHindi ? 'शिल्पकार कार्यशाला से उत्तर व अपडेट्स:' : 'Artisan Workshop Response & Updates:'}</span>
                         </div>
                         <p className="artisan-response-text">{enq.artisanNotes}</p>
                       </div>
@@ -135,16 +194,18 @@ const MyEnquiries = () => {
             })}
           </div>
         ) : (
-          <div className="empty-state card" style={{ background: '#FFFFFF', padding: '48px 24px' }}>
+          <div className="empty-state card" style={{ background: 'var(--color-bg-card)', padding: '48px 24px' }}>
             <div className="empty-state-icon">
               <MessageSquare size={32} />
             </div>
-            <h3 className="empty-state-title">No Enquiries Yet</h3>
+            <h3 className="empty-state-title">{isHindi ? 'अभी कोई पूछताछ नहीं' : 'No Enquiries Yet'}</h3>
             <p className="empty-state-text">
-              Browse approved crafts or request a custom commission to directly contact master artisans.
+              {isHindi
+                ? 'शिल्पकारों से सीधे संपर्क के लिए शिल्प ब्राउज़ करें या कस्टम ऑर्डर का अनुरोध करें।'
+                : 'Browse approved crafts or request a custom commission to directly contact master artisans.'}
             </p>
             <Link to="/explore" className="btn btn-primary">
-              Explore Craft Catalogue
+              {isHindi ? 'शिल्प सूची खोजें' : 'Explore Craft Catalogue'}
             </Link>
           </div>
         )}
@@ -181,10 +242,11 @@ const MyEnquiries = () => {
           gap: var(--space-4);
         }
         .enquiry-detail-card {
-          background: #FFFFFF;
+          background-color: var(--color-bg-card);
           padding: var(--space-6);
           border-radius: var(--radius-xl);
           border: 1px solid var(--color-border);
+          transition: background-color var(--transition-normal);
         }
         .enquiry-card-header {
           display: flex;
@@ -217,6 +279,94 @@ const MyEnquiries = () => {
           color: var(--color-text-secondary);
           line-height: 1.6;
           margin-bottom: var(--space-4);
+        }
+        /* Live Stepper Tracker */
+        .order-live-tracker {
+          background: #FAFAF9;
+          border: 1px solid var(--color-border);
+          border-radius: var(--radius-md);
+          padding: 12px 16px;
+          margin-bottom: var(--space-4);
+          overflow-x: auto;
+        }
+        .tracker-title {
+          display: block;
+          font-size: 0.72rem;
+          font-weight: 700;
+          text-transform: uppercase;
+          color: var(--color-text-muted);
+          letter-spacing: 0.05em;
+          margin-bottom: 12px;
+        }
+        .tracker-stepper-wrap {
+          display: flex;
+          align-items: flex-start;
+          justify-content: space-between;
+          position: relative;
+          min-width: 520px;
+        }
+        .tracker-stepper-wrap::before {
+          content: '';
+          position: absolute;
+          top: 13px;
+          left: 20px;
+          right: 20px;
+          height: 2px;
+          background: #E2E8F0;
+          z-index: 1;
+        }
+        .tracker-step-node {
+          position: relative;
+          z-index: 2;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+          width: 95px;
+        }
+        .step-circle {
+          width: 26px;
+          height: 26px;
+          border-radius: 50%;
+          background-color: var(--color-bg-card);
+          border: 2px solid var(--color-border);
+          color: var(--color-text-muted);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 0.7rem;
+          font-weight: 700;
+          margin-bottom: 6px;
+          transition: all 0.2s ease;
+        }
+        .tracker-step-node.step-done .step-circle {
+          background: #16A34A;
+          border-color: #16A34A;
+          color: #FFFFFF;
+        }
+        .tracker-step-node.step-current .step-circle {
+          background: #D97706;
+          border-color: #D97706;
+          color: #FFFFFF;
+          box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.2);
+        }
+        .step-name {
+          font-size: 0.72rem;
+          font-weight: 600;
+          color: var(--color-text-muted);
+          line-height: 1.2;
+          margin-bottom: 2px;
+        }
+        .tracker-step-node.step-done .step-name {
+          color: #15803D;
+        }
+        .tracker-step-node.step-current .step-name {
+          color: #B45309;
+        }
+        .step-desc {
+          font-size: 0.65rem;
+          color: var(--color-text-muted);
+          line-height: 1.1;
         }
         .enquiry-specs-grid {
           display: flex;

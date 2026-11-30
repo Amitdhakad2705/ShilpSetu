@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import api from '../services/api';
 import { INITIAL_PRODUCTS, INITIAL_ARTISANS } from '../data/mockData';
 import { useWishlist } from '../context/WishlistContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useLanguage } from '../context/LanguageContext';
 import {
   Heart,
   MapPin,
@@ -18,14 +19,53 @@ import {
   X,
   Phone,
   CheckCircle,
+  CheckCircle2,
 } from 'lucide-react';
+
+const CATEGORY_NAMES_MAP = {
+  'Pottery & Ceramics': 'मिट्टी के बर्तन',
+  'Textiles & Weaving': 'वस्त्र व हथकरघा',
+  'Woodwork': 'काष्ठ शिल्प',
+  'Metal Crafts': 'धातु शिल्प',
+  'Paintings & Art': 'चित्रकला व कला',
+  'Jewelry': 'पारंपरिक आभूषण',
+  'Stone Craft': 'प्रस्तर शिल्प',
+  'Leather': 'चर्म शिल्प',
+  'Home Decor': 'गृह सज्जा',
+  'All Crafts': 'सभी शिल्प',
+  'Pottery': 'मिट्टी के बर्तन',
+  'Textiles': 'वस्त्र व हथकरघा',
+  'Metalwork': 'धातु शिल्प',
+  'Leathercraft': 'चर्म शिल्प'
+};
+
+const REGIONS_MAP = {
+  'Rajasthan': 'राजस्थान',
+  'Gujarat': 'गुजरात',
+  'Kashmir': 'कश्मीर',
+  'Uttar Pradesh': 'उत्तर प्रदेश',
+  'Madhya Pradesh': 'मध्य प्रदेश',
+  'West Bengal': 'पश्चिम बंगाल',
+  'Odisha': 'ओडिशा',
+  'Karnataka': 'कर्नाटक',
+  'Tamil Nadu': 'तमिलनाडु',
+  'Bihar': 'बिहार',
+  'Assam': 'असम',
+  'Punjab': 'पंजाब',
+  'Maharashtra': 'महाराष्ट्र',
+  'Kerala': 'केरल',
+  'India': 'भारत'
+};
 
 const ProductDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { user, isAuthenticated } = useAuth();
   const { success, error, info } = useToast();
+  const { language, t } = useLanguage();
+  const isHindi = language === 'hi';
 
   const [product, setProduct] = useState(null);
   const [artisan, setArtisan] = useState(null);
@@ -40,6 +80,7 @@ const ProductDetails = () => {
   const [enquiryPhone, setEnquiryPhone] = useState(user?.phone || '');
   const [contactPref, setContactPref] = useState('whatsapp');
   const [submittingEnquiry, setSubmittingEnquiry] = useState(false);
+  const [enquirySuccess, setEnquirySuccess] = useState(false);
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -87,20 +128,20 @@ const ProductDetails = () => {
 
   const handleWishlistToggle = () => {
     const added = toggleWishlist(product);
-    if (added) success(`Added "${product.title}" to wishlist!`);
-    else info(`Removed from wishlist.`);
+    if (added) success(isHindi ? `"${product.title}" को पसंदीदा में जोड़ा गया!` : `Added "${product.title}" to wishlist!`);
+    else info(isHindi ? `पसंदीदा सूची से हटाया गया.` : `Removed from wishlist.`);
   };
 
   const handleShare = () => {
     if (navigator.share) {
       navigator.share({
         title: product.title,
-        text: `Discover handcrafted ${product.title} on ShilpSetu!`,
+        text: isHindi ? `शिल्पसेतु पर हस्तनिर्मित ${product.title} देखें!` : `Discover handcrafted ${product.title} on ShilpSetu!`,
         url: window.location.href,
       }).catch(() => {});
     } else {
       navigator.clipboard.writeText(window.location.href);
-      success('Link copied to clipboard!');
+      success(isHindi ? 'लिंक क्लिपबोर्ड पर कॉपी हो गया!' : 'Link copied to clipboard!');
     }
   };
 
@@ -117,13 +158,13 @@ const ProductDetails = () => {
     e.preventDefault();
 
     if (!isAuthenticated) {
-      info('Please log in as a customer to submit an enquiry.');
-      navigate('/login');
+      info(isHindi ? 'पूछताछ भेजने के लिए कृपया ग्राहक के रूप में लॉग इन करें।' : 'Please log in as a customer to submit an enquiry.');
+      navigate(`/login?redirect=${encodeURIComponent(location.pathname)}`);
       return;
     }
 
     if (!enquiryMessage.trim()) {
-      error('Please write a brief message for the artisan.');
+      error(isHindi ? 'कृपया शिल्पकार के लिए एक संदेश लिखें।' : 'Please write a brief message for the artisan.');
       return;
     }
 
@@ -145,8 +186,8 @@ const ProductDetails = () => {
 
       const res = await api.post('/enquiries', payload);
       if (res && res.success) {
-        success('Enquiry sent to the artisan! You can track responses in "My Enquiries".');
-        setIsEnquiryModalOpen(false);
+        success(isHindi ? 'शिल्पकार को पूछताछ भेजी गई! आप "मेरी पूछताछ" में उत्तर देख सकते हैं।' : 'Enquiry sent to the artisan! You can track responses in "My Enquiries".');
+        setEnquirySuccess(true);
         setEnquiryMessage('');
       } else {
         throw new Error(res?.message || 'Failed to submit enquiry');
@@ -163,8 +204,8 @@ const ProductDetails = () => {
         createdAt: new Date().toISOString(),
       });
       localStorage.setItem('shilpsetu_demo_enquiries', JSON.stringify(existing));
-      success('Enquiry submitted successfully! The artisan will review your requirements.');
-      setIsEnquiryModalOpen(false);
+      success(isHindi ? 'पूछताछ सफलतापूर्वक भेजी गई! शिल्पकार जल्द समीक्षा करेंगे।' : 'Enquiry submitted successfully! The artisan will review your requirements.');
+      setEnquirySuccess(true);
       setEnquiryMessage('');
     } finally {
       setSubmittingEnquiry(false);
@@ -174,16 +215,24 @@ const ProductDetails = () => {
   const images = product.images || [{ url: '/logo.svg' }];
   const currentImg = images[selectedImageIndex]?.url || images[0]?.url || '/logo.svg';
 
+  const displayCategory = isHindi && CATEGORY_NAMES_MAP[product.category]
+    ? CATEGORY_NAMES_MAP[product.category]
+    : product.category;
+
+  const displayRegion = isHindi && REGIONS_MAP[product.region]
+    ? REGIONS_MAP[product.region]
+    : (product.region || (isHindi ? 'भारत' : 'India'));
+
   return (
     <div className="product-details-page">
       {/* Breadcrumb Navigation */}
       <div className="container breadcrumb-container">
-        <Link to="/" className="breadcrumb-link">Home</Link>
+        <Link to="/" className="breadcrumb-link">{isHindi ? 'होम' : 'Home'}</Link>
         <ChevronRight size={14} className="breadcrumb-sep" />
-        <Link to="/explore" className="breadcrumb-link">Explore</Link>
+        <Link to="/explore" className="breadcrumb-link">{isHindi ? 'शिल्प खोजें' : 'Explore'}</Link>
         <ChevronRight size={14} className="breadcrumb-sep" />
         <Link to={`/explore?category=${encodeURIComponent(product.category)}`} className="breadcrumb-link">
-          {product.category}
+          {displayCategory}
         </Link>
         <ChevronRight size={14} className="breadcrumb-sep" />
         <span className="breadcrumb-current">{product.title}</span>
@@ -200,7 +249,7 @@ const ProductDetails = () => {
             />
             {product.customisable && (
               <span className="details-custom-tag">
-                <Sparkles size={13} /> Customisable Craft
+                <Sparkles size={13} /> {isHindi ? 'अनुकूलन योग्य शिल्प' : 'Customisable Craft'}
               </span>
             )}
           </div>
@@ -225,10 +274,10 @@ const ProductDetails = () => {
         {/* Right Column: Product Meta & Enquiry Actions */}
         <div className="details-info-column">
           <div className="category-origin-strip">
-            <span className="craft-badge-tag">{product.category}</span>
+            <span className="craft-badge-tag">{displayCategory}</span>
             <div className="origin-loc">
               <MapPin size={14} color="var(--color-primary)" />
-              <span>{product.region}</span>
+              <span>{displayRegion}</span>
             </div>
           </div>
 
@@ -239,15 +288,17 @@ const ProductDetails = () => {
             <div className="price-tag-wrap">
               <span className="inr-symbol">₹</span>
               <span className="price-huge">{product.price.toLocaleString('en-IN')}</span>
-              <span className="tax-note">(Direct artisan valuation • Zero brokerage)</span>
+              <span className="tax-note">
+                {isHindi ? '(शिल्पकार द्वारा सीधा मूल्य • शून्य कमीशन)' : '(Direct artisan valuation • Zero brokerage)'}
+              </span>
             </div>
 
             <div className="availability-status">
               <span className={`status-dot ${product.availability === 'in_stock' ? 'green' : 'orange'}`} />
               <span className="status-label">
                 {product.availability === 'in_stock'
-                  ? 'In Stock & Ready to Ship'
-                  : 'Handmade to Order'}
+                  ? (isHindi ? 'उपलब्ध व भेजने के लिए तैयार' : 'In Stock & Ready to Ship')
+                  : (isHindi ? 'ऑर्डर पर हस्तनिर्मित' : 'Handmade to Order')}
               </span>
             </div>
           </div>
@@ -255,7 +306,13 @@ const ProductDetails = () => {
           {/* Lead Time indicator */}
           <div className="lead-time-pill">
             <Clock size={16} />
-            <span>Estimated handcrafting & dispatch lead time: <strong>{product.leadTimeDays || 7} days</strong></span>
+            <span>
+              {isHindi ? (
+                <>अनुमानित निर्माण व प्रेषण समय: <strong>{product.leadTimeDays || 7} दिन</strong></>
+              ) : (
+                <>Estimated handcrafting & dispatch lead time: <strong>{product.leadTimeDays || 7} days</strong></>
+              )}
+            </span>
           </div>
 
           {/* Enquiry Actions */}
@@ -265,7 +322,7 @@ const ProductDetails = () => {
               onClick={() => setIsEnquiryModalOpen(true)}
               className="btn btn-primary btn-lg action-cta-btn"
             >
-              <Send size={18} /> Submit Enquiry
+              <Send size={18} /> {isHindi ? 'पूछताछ भेजें' : 'Submit Enquiry'}
             </button>
 
             <a
@@ -274,14 +331,14 @@ const ProductDetails = () => {
               rel="noopener noreferrer"
               className="btn btn-green btn-lg action-cta-btn whatsapp-btn"
             >
-              <MessageCircle size={18} /> WhatsApp Artisan
+              <MessageCircle size={18} /> {isHindi ? 'व्हाट्सएप शिल्पकार' : 'WhatsApp Artisan'}
             </a>
 
             <button
               type="button"
               onClick={handleWishlistToggle}
               className={`btn btn-secondary action-icon-square ${isLiked ? 'liked' : ''}`}
-              title="Add to Wishlist"
+              title={isHindi ? 'पसंदीदा में जोड़ें' : 'Add to Wishlist'}
             >
               <Heart size={20} fill={isLiked ? 'var(--color-primary)' : 'none'} />
             </button>
@@ -290,7 +347,7 @@ const ProductDetails = () => {
               type="button"
               onClick={handleShare}
               className="btn btn-secondary action-icon-square"
-              title="Share Craft"
+              title={isHindi ? 'शिल्प साझा करें' : 'Share Craft'}
             >
               <Share2 size={20} />
             </button>
@@ -298,14 +355,14 @@ const ProductDetails = () => {
 
           {/* Craft Story & Description */}
           <div className="craft-story-section">
-            <h3 className="section-label-heading">Heritage Craft Story</h3>
+            <h3 className="section-label-heading">{isHindi ? 'पारंपरिक शिल्प की कहानी' : 'Heritage Craft Story'}</h3>
             <p className="description-text">{product.description}</p>
           </div>
 
           {/* Materials Used */}
           {product.materials && product.materials.length > 0 && (
             <div className="materials-section">
-              <h3 className="section-label-heading">Authentic Materials</h3>
+              <h3 className="section-label-heading">{isHindi ? 'प्रामाणिक प्रयुक्त सामग्री' : 'Authentic Materials'}</h3>
               <div className="materials-tags-list">
                 {product.materials.map((m, idx) => (
                   <span key={idx} className="material-pill">
@@ -325,15 +382,15 @@ const ProductDetails = () => {
                 className="artisan-details-avatar"
               />
               <div className="artisan-details-meta">
-                <span className="creator-label">Master Craftsman</span>
-                <h4 className="creator-name">{artisan?.displayName || artisan?.name || 'Kumawat Art Studio'}</h4>
-                <p className="creator-location">{product.region}</p>
+                <span className="creator-label">{isHindi ? 'मुख्य शिल्पकार' : 'Master Craftsman'}</span>
+                <h4 className="creator-name">{artisan?.displayName || artisan?.name || (isHindi ? 'पारंपरिक शिल्प स्टूडियो' : 'Kumawat Art Studio')}</h4>
+                <p className="creator-location">{displayRegion}</p>
                 <div className="creator-actions">
                   <Link
                     to={`/artisans/${artisan?._id || artisan?.userId || 'artisan_1'}`}
                     className="artisan-profile-link"
                   >
-                    View Studio Portfolio & All Works →
+                    {isHindi ? 'कार्यशाला पोर्टफोलियो व सभी शिल्प देखें →' : 'View Studio Portfolio & All Works →'}
                   </Link>
                 </div>
               </div>
@@ -342,119 +399,195 @@ const ProductDetails = () => {
         </div>
       </div>
 
+      {/* Mobile Floating Sticky Action Bar (Real E-Commerce Style) */}
+      <div className="mobile-sticky-action-bar">
+        <div className="sticky-price-block">
+          <span className="sticky-price-label">{isHindi ? 'सीधा शिल्पकार मूल्य' : 'Direct Artisan Price'}</span>
+          <span className="sticky-price-val">₹{product.price.toLocaleString('en-IN')}</span>
+        </div>
+        <div className="sticky-actions-block">
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-whatsapp-sticky"
+            aria-label="WhatsApp Artisan"
+          >
+            <MessageCircle size={18} />
+            <span>{isHindi ? 'चैट' : 'Chat'}</span>
+          </a>
+          <button
+            type="button"
+            onClick={() => setIsEnquiryModalOpen(true)}
+            className="btn-enquire-sticky"
+          >
+            <Send size={15} />
+            <span>{isHindi ? 'पूछताछ' : 'Enquire'}</span>
+          </button>
+        </div>
+      </div>
+
       {/* Direct Enquiry Modal */}
       {isEnquiryModalOpen && (
-        <div className="modal-backdrop" onClick={() => setIsEnquiryModalOpen(false)}>
+        <div className="modal-backdrop" onClick={() => { setIsEnquiryModalOpen(false); setEnquirySuccess(false); }}>
           <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div>
-                <h3 className="modal-title">Enquire About Craft</h3>
+                <h3 className="modal-title">
+                  {enquirySuccess
+                    ? (isHindi ? 'पूछताछ की स्थिति' : 'Enquiry Confirmation')
+                    : (isHindi ? 'शिल्प के बारे में पूछताछ' : 'Enquire About Craft')}
+                </h3>
                 <p className="modal-subtitle">{product.title}</p>
               </div>
               <button
                 type="button"
-                onClick={() => setIsEnquiryModalOpen(false)}
+                onClick={() => { setIsEnquiryModalOpen(false); setEnquirySuccess(false); }}
                 className="modal-close-btn"
               >
                 <X size={20} />
               </button>
             </div>
 
-            <form onSubmit={handleEnquirySubmit} className="modal-body">
-              <div className="form-group">
-                <label className="form-label">Quantity Required</label>
-                <input
-                  type="number"
-                  min="1"
-                  max="100"
-                  value={enquiryQuantity}
-                  onChange={(e) => setEnquiryQuantity(e.target.value)}
-                  className="form-input"
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">
-                  Your Message to the Artisan
-                  <span className="form-help">Ask about custom sizes, colors, or bulk orders</span>
-                </label>
-                <textarea
-                  rows="4"
-                  value={enquiryMessage}
-                  onChange={(e) => setEnquiryMessage(e.target.value)}
-                  placeholder="Namaste, I am interested in this craft. Could you share if custom inscriptions or specific delivery dates are possible?"
-                  className="form-textarea"
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Approximate Budget (Optional)</label>
-                <input
-                  type="number"
-                  placeholder="₹"
-                  value={enquiryBudget}
-                  onChange={(e) => setEnquiryBudget(e.target.value)}
-                  className="form-input"
-                />
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Your WhatsApp / Phone Number</label>
-                <input
-                  type="tel"
-                  placeholder="+91 9876543210"
-                  value={enquiryPhone}
-                  onChange={(e) => setEnquiryPhone(e.target.value)}
-                  className="form-input"
-                />
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Preferred Response Channel</label>
-                <div style={{ display: 'flex', gap: '16px', marginTop: '4px' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                    <input
-                      type="radio"
-                      name="contactPref"
-                      value="whatsapp"
-                      checked={contactPref === 'whatsapp'}
-                      onChange={() => setContactPref('whatsapp')}
-                    />
-                    <span>WhatsApp</span>
-                  </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                    <input
-                      type="radio"
-                      name="contactPref"
-                      value="email"
-                      checked={contactPref === 'email'}
-                      onChange={() => setContactPref('email')}
-                    />
-                    <span>Email & Platform</span>
-                  </label>
+            {enquirySuccess ? (
+              <div className="modal-success-state" style={{ padding: '32px 20px', textAlign: 'center' }}>
+                <CheckCircle2 size={54} color="var(--color-green)" style={{ margin: '0 auto 16px' }} />
+                <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.6rem', color: 'var(--color-text-main)', marginBottom: '8px' }}>
+                  {isHindi ? 'पूछताछ शिल्पकार को सफलतापूर्वक भेजी गई!' : 'Enquiry Sent Directly to Master Artisan!'}
+                </h3>
+                <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.9rem', lineHeight: 1.6, maxWidth: '420px', margin: '0 auto 24px' }}>
+                  {isHindi
+                    ? 'मुख्य शिल्पकार आपकी आवश्यकता की समीक्षा करेंगे। आप अपनी सभी पूछताछ और संदेशों को अपने ग्राहक खाते में सीधे ट्रैक कर सकते हैं।'
+                    : 'The master craftsman will review your specifications. You can monitor the progress, updates, and messages in your account.'}
+                </p>
+                <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                  <Link
+                    to="/customer/enquiries"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      setIsEnquiryModalOpen(false);
+                      setEnquirySuccess(false);
+                    }}
+                  >
+                    <MessageCircle size={15} /> {isHindi ? 'मेरी पूछताछ ट्रैक करें' : 'Track in My Enquiries'}
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => {
+                      setIsEnquiryModalOpen(false);
+                      setEnquirySuccess(false);
+                    }}
+                  >
+                    {isHindi ? 'शिल्प ब्राउज़िंग जारी रखें' : 'Continue Browsing'}
+                  </button>
                 </div>
               </div>
+            ) : (
+              <form onSubmit={handleEnquirySubmit} className="modal-body">
+                <div className="form-group">
+                  <label className="form-label">{isHindi ? 'आवश्यक मात्रा (संख्या)' : 'Quantity Required'}</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="100"
+                    value={enquiryQuantity}
+                    onChange={(e) => setEnquiryQuantity(e.target.value)}
+                    className="form-input"
+                    required
+                  />
+                </div>
 
-              <div className="modal-footer">
-                <button
-                  type="button"
-                  onClick={() => setIsEnquiryModalOpen(false)}
-                  className="btn btn-secondary"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingEnquiry}
-                  className="btn btn-primary"
-                  style={{ flex: 1 }}
-                >
-                  {submittingEnquiry ? 'Sending...' : 'Send Enquiry Directly'}
-                </button>
-              </div>
-            </form>
+                <div className="form-group">
+                  <label className="form-label">
+                    {isHindi ? 'शिल्पकार के लिए आपका संदेश' : 'Your Message to the Artisan'}
+                    <span className="form-help">
+                      {isHindi ? ' (कस्टम साइज़, रंग या थोक आवश्यकता पूछें)' : ' (Ask about custom sizes, colors, or bulk orders)'}
+                    </span>
+                  </label>
+                  <textarea
+                    rows="4"
+                    value={enquiryMessage}
+                    onChange={(e) => setEnquiryMessage(e.target.value)}
+                    placeholder={
+                      isHindi
+                        ? 'नमस्ते, मैं इस शिल्प में रुचि रखता हूँ। क्या इसमें विशेष अनुकूलन या विशिष्ट तिथि पर डिलीवरी संभव है?'
+                        : 'Namaste, I am interested in this craft. Could you share if custom inscriptions or specific delivery dates are possible?'
+                    }
+                    className="form-textarea"
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">{isHindi ? 'अनुमानित बजट (वैकल्पिक)' : 'Approximate Budget (Optional)'}</label>
+                  <input
+                    type="number"
+                    placeholder="₹"
+                    value={enquiryBudget}
+                    onChange={(e) => setEnquiryBudget(e.target.value)}
+                    className="form-input"
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">{isHindi ? 'आपका व्हाट्सएप / फोन नंबर' : 'Your WhatsApp / Phone Number'}</label>
+                  <input
+                    type="tel"
+                    placeholder="+91 9876543210"
+                    value={enquiryPhone}
+                    onChange={(e) => setEnquiryPhone(e.target.value)}
+                    className="form-input"
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">{isHindi ? 'प्राथमिकता संपर्क माध्यम' : 'Preferred Response Channel'}</label>
+                  <div style={{ display: 'flex', gap: '16px', marginTop: '4px' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                      <input
+                        type="radio"
+                        name="contactPref"
+                        value="whatsapp"
+                        checked={contactPref === 'whatsapp'}
+                        onChange={() => setContactPref('whatsapp')}
+                      />
+                      <span>WhatsApp</span>
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                      <input
+                        type="radio"
+                        name="contactPref"
+                        value="email"
+                        checked={contactPref === 'email'}
+                        onChange={() => setContactPref('email')}
+                      />
+                      <span>{isHindi ? 'ईमेल व प्लेटफ़ॉर्म' : 'Email & Platform'}</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div className="modal-footer">
+                  <button
+                    type="button"
+                    onClick={() => { setIsEnquiryModalOpen(false); setEnquirySuccess(false); }}
+                    className="btn btn-secondary"
+                  >
+                    {isHindi ? 'रद्द करें' : 'Cancel'}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submittingEnquiry}
+                    className="btn btn-primary"
+                    style={{ flex: 1 }}
+                  >
+                    {submittingEnquiry
+                      ? (isHindi ? 'भेजा जा रहा है...' : 'Sending...')
+                      : (isHindi ? 'सीधी पूछताछ भेजें' : 'Send Enquiry Directly')}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}
@@ -545,7 +678,7 @@ const ProductDetails = () => {
           border-radius: var(--radius-md);
           overflow: hidden;
           border: 2px solid transparent;
-          background: #FFFFFF;
+          background-color: var(--color-bg-card);
           cursor: pointer;
           padding: 0;
         }
@@ -586,7 +719,7 @@ const ProductDetails = () => {
           margin-bottom: var(--space-4);
         }
         .price-availability-box {
-          background-color: #FFFFFF;
+          background-color: var(--color-bg-card);
           border: 1px solid var(--color-border);
           border-radius: var(--radius-lg);
           padding: var(--space-5);
@@ -594,6 +727,7 @@ const ProductDetails = () => {
           flex-direction: column;
           gap: var(--space-3);
           margin-bottom: var(--space-4);
+          transition: background-color var(--transition-normal);
         }
         @media (min-width: 640px) {
           .price-availability-box {
@@ -710,7 +844,7 @@ const ProductDetails = () => {
           display: inline-flex;
           align-items: center;
           gap: 6px;
-          background-color: #FFFFFF;
+          background-color: var(--color-bg-card);
           border: 1px solid var(--color-border);
           padding: 6px 12px;
           border-radius: var(--radius-full);
@@ -719,10 +853,11 @@ const ProductDetails = () => {
         }
         .artisan-info-card {
           margin-top: var(--space-6);
-          background-color: #FFFFFF;
+          background-color: var(--color-bg-card);
           padding: var(--space-5);
           border-radius: var(--radius-lg);
           border: 1px solid var(--color-border);
+          transition: background-color var(--transition-normal);
         }
         .artisan-card-layout {
           display: flex;
@@ -763,7 +898,7 @@ const ProductDetails = () => {
         .modal-backdrop {
           position: fixed;
           inset: 0;
-          background: rgba(39, 30, 25, 0.6);
+          background: rgba(19, 17, 15, 0.75);
           backdrop-filter: blur(4px);
           display: flex;
           align-items: center;
@@ -772,10 +907,12 @@ const ProductDetails = () => {
           z-index: var(--z-modal);
         }
         .modal-dialog {
-          background-color: #FFFFFF;
+          background-color: var(--color-bg-card);
+          color: var(--color-text-main);
           width: 100%;
           max-width: 520px;
           border-radius: var(--radius-xl);
+          border: 1px solid var(--color-border);
           padding: var(--space-6);
           box-shadow: var(--shadow-lg);
           max-height: 90vh;
@@ -812,6 +949,86 @@ const ProductDetails = () => {
           display: flex;
           gap: var(--space-3);
           margin-top: var(--space-4);
+        }
+        /* Mobile Sticky Action Bar */
+        .mobile-sticky-action-bar {
+          display: none;
+        }
+        @media (max-width: 768px) {
+          .details-page-wrap {
+            padding-bottom: 80px;
+          }
+          .mobile-sticky-action-bar {
+            display: flex;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: var(--color-bg-card);
+            border-top: 1px solid var(--color-border);
+            padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 4px));
+            z-index: 850;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: var(--shadow-bottom-nav);
+            transition: background-color var(--transition-normal);
+          }
+          .sticky-price-block {
+            display: flex;
+            flex-direction: column;
+          }
+          .sticky-price-label {
+            font-size: 0.65rem;
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+          }
+          .sticky-price-val {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--color-primary);
+            line-height: 1.1;
+          }
+          .sticky-actions-block {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+          }
+          .btn-whatsapp-sticky {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #25D366;
+            color: #FFFFFF;
+            padding: 9px 13px;
+            border-radius: var(--radius-md);
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-decoration: none;
+            box-shadow: 0 2px 6px rgba(37, 211, 102, 0.3);
+            transition: transform 0.2s;
+          }
+          .btn-whatsapp-sticky:active {
+            transform: scale(0.96);
+          }
+          .btn-enquire-sticky {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--color-primary);
+            color: #FFFFFF;
+            border: none;
+            padding: 9px 16px;
+            border-radius: var(--radius-md);
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(140, 59, 36, 0.3);
+            transition: transform 0.2s;
+          }
+          .btn-enquire-sticky:active {
+            transform: scale(0.96);
+          }
         }
       `}</style>
     </div>

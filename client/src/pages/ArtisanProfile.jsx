@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import ProductCard from '../components/products/ProductCard';
 import api from '../services/api';
 import { INITIAL_ARTISANS, INITIAL_PRODUCTS } from '../data/mockData';
-import { MapPin, Award, ShieldCheck, MessageCircle, Sparkles, Send } from 'lucide-react';
+import { MapPin, Award, ShieldCheck, MessageCircle, Sparkles, Send, ArrowLeft, ChevronRight } from 'lucide-react';
 
 const ArtisanProfile = () => {
   const { id } = useParams();
@@ -57,6 +57,20 @@ const ArtisanProfile = () => {
 
   return (
     <div className="artisan-profile-view">
+      {/* Top Breadcrumb & Return Navigation */}
+      <div className="container" style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
+          <Link to="/" style={{ color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Home</Link>
+          <ChevronRight size={13} />
+          <Link to="/artisans" style={{ color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Master Artisans</Link>
+          <ChevronRight size={13} />
+          <span style={{ color: 'var(--color-primary)', fontWeight: 600 }}>{artisan.displayName}</span>
+        </div>
+        <Link to="/artisans" className="btn btn-secondary btn-sm" style={{ padding: '4px 10px', fontSize: '0.75rem', gap: '5px' }}>
+          <ArrowLeft size={14} /> Back to All Artisans
+        </Link>
+      </div>
+
       {/* Profile Header Banner */}
       <div className="artisan-banner-header">
         <div className="container banner-inner">

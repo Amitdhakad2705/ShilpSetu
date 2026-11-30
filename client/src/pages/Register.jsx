@@ -1,366 +1,356 @@
 import React, { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useLanguage } from '../context/LanguageContext';
+import api from '../services/api';
+import Login from './Login';
 import { INITIAL_CATEGORIES } from '../data/mockData';
-import { User, Store, Mail, Lock, Phone, MapPin, ArrowRight, Sparkles } from 'lucide-react';
+import { Store, MapPin, Award, Phone, ArrowRight, Sparkles, CheckCircle2 } from 'lucide-react';
 
 const Register = () => {
   const [searchParams] = useSearchParams();
-  const defaultRole = searchParams.get('role') === 'artisan' ? 'artisan' : 'customer';
+  const navigate = useNavigate();
+  const { user, isAuthenticated, updateProfile } = useAuth();
+  const { success, error } = useToast();
+  const { language } = useLanguage();
+  const isHindi = language === 'hi';
 
-  const [role, setRole] = useState(defaultRole);
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [phone, setPhone] = useState('');
+  const isArtisanRoleRequested = searchParams.get('role') === 'artisan';
 
-  // Artisan-specific fields
-  const [displayName, setDisplayName] = useState('');
+  // If user is already an artisan, take them straight to artisan dashboard
+  if (isAuthenticated && user?.role === 'artisan') {
+    navigate('/artisan/dashboard');
+    return null;
+  }
+
+  // If user is authenticated as a Customer and wants to become an Artisan:
+  // Render the seamless 1-Click Studio Activation Form!
+  if (isAuthenticated && user?.role === 'customer') {
+    return (
+      <ArtisanOnboarding
+        user={user}
+        updateProfile={updateProfile}
+        navigate={navigate}
+        success={success}
+        error={error}
+        isHindi={isHindi}
+      />
+    );
+  }
+
+  // Otherwise (Visitor / Guest), render the unified Split-Screen Auth form with Register tab pre-selected
+  return <Login initialTab="register" />;
+};
+
+// Component for logged-in Customer upgrading to Artisan
+const ArtisanOnboarding = ({ user, updateProfile, navigate, success, error, isHindi }) => {
+  const [displayName, setDisplayName] = useState(user.name || '');
   const [craftType, setCraftType] = useState('Blue Pottery');
-  const [city, setCity] = useState('');
+  const [city, setCity] = useState('Jaipur');
   const [state, setState] = useState('Rajasthan');
   const [experienceYears, setExperienceYears] = useState('5');
-  const [bio, setBio] = useState('');
-
+  const [phone, setPhone] = useState(user.phone || '');
+  const [bio, setBio] = useState(
+    isHindi
+      ? 'भारतीय विरासत शिल्पों का संरक्षण करने वाले पारंपरिक मुख्य कारीगर।'
+      : 'Traditional master craftsman preserving Indian heritage crafts.'
+  );
   const [loading, setLoading] = useState(false);
 
-  const { register } = useAuth();
-  const { success, error } = useToast();
-  const navigate = useNavigate();
-
-  const handleRegisterSubmit = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (!name.trim() || !email.trim() || !password) {
-      error('Please fill in all mandatory fields.');
-      return;
-    }
-
-    if (password.length < 6) {
-      error('Password must be at least 6 characters.');
-      return;
-    }
-
     setLoading(true);
+
     try {
       const payload = {
-        name: name.trim(),
-        email: email.trim(),
-        password,
+        displayName: displayName.trim(),
+        craftTypes: [craftType],
+        city: city.trim(),
+        state: state.trim(),
+        experienceYears: Number(experienceYears) || 1,
         phone: phone.trim(),
-        role,
-        ...(role === 'artisan' && {
-          displayName: displayName.trim() || name.trim(),
-          craftTypes: [craftType],
-          city: city.trim() || 'Jaipur',
-          state: state.trim() || 'Rajasthan',
-          experienceYears: Number(experienceYears) || 1,
-          bio: bio.trim() || 'Master craftsman preserving Indian traditional craft heritage.',
-        }),
+        bio: bio.trim(),
       };
 
-      const res = await register(payload);
+      const res = await api.post('/artisans/onboard', payload);
       if (res && res.success) {
-        success(`Welcome to ShilpSetu, ${res.user.name}!`);
-        if (role === 'artisan') {
-          navigate('/artisan/dashboard');
-        } else {
-          navigate('/customer/dashboard');
-        }
+        updateProfile(res.user, res.profile);
+        success(isHindi ? 'बधाई हो! आपका कारीगर स्टूडियो अब सक्रिय है।' : 'Congratulations! Your Artisan Studio is now active. Welcome to ShilpSetu!');
+        navigate('/artisan/dashboard');
+      } else {
+        error(res?.message || (isHindi ? 'कारीगर स्टूडियो सक्रिय करने में विफल।' : 'Failed to activate artisan studio.'));
       }
     } catch (err) {
-      error(err.message || 'Registration failed. Please try again.');
+      error(err.message || (isHindi ? 'त्रुटि हुई।' : 'Error onboarding artisan studio.'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="register-page-view">
-      <div className="container register-container">
-        <div className="register-card card">
-          <div className="register-header">
-            <h1 className="register-title">Create Your ShilpSetu Account</h1>
-            <p className="register-subtitle">
-              Join India's dedicated digital marketplace for authentic handicrafts
-            </p>
-
-            {/* Role Switcher Tabs */}
-            <div className="role-switcher-tabs">
-              <button
-                type="button"
-                onClick={() => setRole('customer')}
-                className={`role-tab-btn ${role === 'customer' ? 'active' : ''}`}
-              >
-                <User size={16} /> I am a Customer
-              </button>
-              <button
-                type="button"
-                onClick={() => setRole('artisan')}
-                className={`role-tab-btn ${role === 'artisan' ? 'active' : ''}`}
-              >
-                <Store size={16} /> I am an Artisan
-              </button>
+    <div className="artisan-onboard-page">
+      <div className="container onboard-container">
+        <div className="onboard-card card">
+          <div className="onboard-header">
+            <div className="onboard-icon-wrap">
+              <Store size={36} color="var(--color-primary)" />
             </div>
+            <div className="onboard-badge">
+              <Sparkles size={14} color="var(--color-gold)" />
+              <span>{isHindi ? 'कारीगर सशक्तिकरण कार्यक्रम' : 'Artisan Empowerment Program'}</span>
+            </div>
+            <h1 className="onboard-title">
+              {isHindi ? 'अपना कारीगर स्टूडियो सक्रिय करें' : 'Activate Your Artisan Studio'}
+            </h1>
+            <p className="onboard-subtitle">
+              {isHindi ? 'नमस्ते' : 'Namaste'}, <strong>{user.name}</strong>!{' '}
+              {isHindi
+                ? `अपने मौजूदा खाते (${user.email}) का उपयोग करके अपनी शिल्प कार्यशाला पंजीकृत करें।`
+                : `Register your craft workshop using your existing account (${user.email}).`}
+            </p>
           </div>
 
-          <form onSubmit={handleRegisterSubmit} className="register-form">
+          <form onSubmit={handleSubmit} className="onboard-form">
             <div className="form-group">
-              <label className="form-label">Full Name</label>
+              <label className="form-label">{isHindi ? 'स्टूडियो / मुख्य कारीगर का नाम' : 'Studio / Master Craftsperson Name'}</label>
               <input
                 type="text"
-                placeholder="Enter your full name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="e.g. Ramprasad Kumawat Pottery Studio"
                 className="form-input"
                 required
               />
             </div>
 
             <div className="form-group">
-              <label className="form-label">Email Address</label>
-              <input
-                type="email"
-                placeholder="e.g. yourname@domain.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+              <label className="form-label">{isHindi ? 'प्राथमिक शिल्प विशेषज्ञता' : 'Primary Craft Specialization'}</label>
+              <select
+                value={craftType}
+                onChange={(e) => setCraftType(e.target.value)}
                 className="form-input"
                 required
-              />
+              >
+                {INITIAL_CATEGORIES.map((c) => (
+                  <option key={c.id} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <div className="form-group">
-              <label className="form-label">WhatsApp / Phone Number</label>
-              <input
-                type="tel"
-                placeholder="+91 9876543210"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="form-input"
-              />
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Password (Min. 6 characters)</label>
-              <input
-                type="password"
-                placeholder="Choose a secure password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="form-input"
-                required
-                minLength={6}
-              />
-            </div>
-
-            {/* Artisan Specific Fields */}
-            {role === 'artisan' && (
-              <div className="artisan-fields-box">
-                <div className="artisan-fields-header">
-                  <Sparkles size={16} color="var(--color-gold-dark)" />
-                  <span>Artisan Workshop Details</span>
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Workshop / Studio Brand Name</label>
+            <div className="form-row-2">
+              <div className="form-group">
+                <label className="form-label">{isHindi ? 'शहर / शिल्प केंद्र' : 'City / Craft Hub'}</label>
+                <div className="input-with-icon">
+                  <MapPin size={18} className="input-icon" />
                   <input
                     type="text"
-                    placeholder="e.g. Kumawat Blue Art Studio"
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    className="form-input"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="e.g. Jaipur"
+                    className="form-input icon-padded"
                     required
                   />
                 </div>
+              </div>
 
-                <div className="form-grid-2col">
-                  <div className="form-group">
-                    <label className="form-label">Primary Craft Specialization</label>
-                    <select
-                      value={craftType}
-                      onChange={(e) => setCraftType(e.target.value)}
-                      className="form-select"
-                    >
-                      {INITIAL_CATEGORIES.map((c) => (
-                        <option key={c.id} value={c.name}>{c.name}</option>
-                      ))}
-                    </select>
-                  </div>
+              <div className="form-group">
+                <label className="form-label">{isHindi ? 'राज्य / क्षेत्र' : 'State / Region'}</label>
+                <input
+                  type="text"
+                  value={state}
+                  onChange={(e) => setState(e.target.value)}
+                  placeholder="e.g. Rajasthan"
+                  className="form-input"
+                  required
+                />
+              </div>
+            </div>
 
-                  <div className="form-group">
-                    <label className="form-label">Years of Experience</label>
-                    <input
-                      type="number"
-                      min="1"
-                      value={experienceYears}
-                      onChange={(e) => setExperienceYears(e.target.value)}
-                      className="form-input"
-                    />
-                  </div>
-                </div>
-
-                <div className="form-grid-2col">
-                  <div className="form-group">
-                    <label className="form-label">City / Hub</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Jaipur"
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      className="form-input"
-                    />
-                  </div>
-
-                  <div className="form-group">
-                    <label className="form-label">State</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Rajasthan"
-                      value={state}
-                      onChange={(e) => setState(e.target.value)}
-                      className="form-input"
-                    />
-                  </div>
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Craft Story & Tradition</label>
-                  <textarea
-                    rows="3"
-                    placeholder="Describe your artisan lineage, traditional techniques, materials used, or state awards..."
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                    className="form-textarea"
+            <div className="form-row-2">
+              <div className="form-group">
+                <label className="form-label">{isHindi ? 'शिल्प अनुभव (वर्ष)' : 'Years of Craft Mastery'}</label>
+                <div className="input-with-icon">
+                  <Award size={18} className="input-icon" />
+                  <input
+                    type="number"
+                    min="1"
+                    max="65"
+                    value={experienceYears}
+                    onChange={(e) => setExperienceYears(e.target.value)}
+                    className="form-input icon-padded"
+                    required
                   />
                 </div>
               </div>
-            )}
+
+              <div className="form-group">
+                <label className="form-label">{isHindi ? 'व्हाट्सएप / संपर्क नंबर' : 'WhatsApp / Contact Number'}</label>
+                <div className="input-with-icon">
+                  <Phone size={18} className="input-icon" />
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+91 94140 12345"
+                    className="form-input icon-padded"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">{isHindi ? 'संक्षिप्त स्टूडियो परिचय व पारिवारिक विरासत' : 'Brief Studio Description & Heritage Background'}</label>
+              <textarea
+                rows="3"
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                placeholder="Share about your family tradition, techniques, and authentic handmade crafts..."
+                className="form-input"
+              />
+            </div>
+
+            <div className="onboard-benefits-box">
+              <div className="benefit-item">
+                <CheckCircle2 size={16} color="var(--color-primary)" />
+                <span>{isHindi ? 'शिल्प बिक्री पर शून्य दलाली / 0% कमीशन' : 'Zero brokerage / commission markups on craft sales'}</span>
+              </div>
+              <div className="benefit-item">
+                <CheckCircle2 size={16} color="var(--color-primary)" />
+                <span>{isHindi ? 'भारत भर से प्रमाणित कस्टम ऑर्डर प्राप्त करें' : 'Receive verified custom order commissions from across India'}</span>
+              </div>
+              <div className="benefit-item">
+                <CheckCircle2 size={16} color="var(--color-primary)" />
+                <span>{isHindi ? 'सच्चे कला प्रेमियों से सीधे व्हाट्सएप व फोन संपर्क' : 'Direct WhatsApp & phone enquiries from genuine patrons'}</span>
+              </div>
+            </div>
 
             <button
               type="submit"
               disabled={loading}
               className="btn btn-primary btn-block btn-lg"
-              style={{ marginTop: '16px' }}
+              style={{ marginTop: '12px' }}
             >
-              {loading
-                ? 'Creating Account...'
-                : role === 'artisan'
-                ? 'Register as Artisan'
-                : 'Create Customer Account'}
+              {loading ? (isHindi ? 'स्टूडियो सक्रिय हो रहा है...' : 'Activating Studio...') : (isHindi ? 'कारीगर स्टूडियो सक्रिय करें' : 'Activate Artisan Studio (कारीगर स्टूडियो चालू करें)')}{' '}
               <ArrowRight size={18} />
             </button>
           </form>
 
-          <div className="register-footer-line">
-            <span>Already registered?</span>
-            <Link to="/login" className="login-link">
-              Sign In here
+          <div className="onboard-footer">
+            <Link to="/customer/dashboard" className="back-link">
+              {isHindi ? '← ग्राहक डैशबोर्ड पर वापस जाएं' : '← Return to Customer Dashboard'}
             </Link>
           </div>
         </div>
       </div>
 
       <style>{`
-        .register-page-view {
+        .artisan-onboard-page {
+          min-height: calc(100vh - var(--height-header-desktop));
           background-color: var(--color-bg-main);
-          min-height: calc(100vh - var(--height-header-desktop) - 200px);
+          padding: 40px 16px 80px;
           display: flex;
           align-items: center;
-          padding: var(--space-8) 0 var(--space-16);
+          justify-content: center;
         }
-        .register-container {
-          max-width: 580px;
+        .onboard-container {
+          max-width: 680px;
         }
-        .register-card {
-          background: #FFFFFF;
-          padding: var(--space-8);
-          border-radius: var(--radius-xl);
+        .onboard-card {
+          background-color: var(--color-bg-card);
+          padding: 40px 36px;
+          border-radius: var(--radius-2xl);
           border: 1px solid var(--color-border);
-          box-shadow: var(--shadow-md);
+          box-shadow: 0 12px 36px rgba(0, 0, 0, 0.2);
+          transition: background-color var(--transition-normal);
         }
-        .register-header {
+        .onboard-header {
           text-align: center;
-          margin-bottom: var(--space-6);
+          margin-bottom: 28px;
         }
-        .register-title {
+        .onboard-icon-wrap {
+          width: 72px;
+          height: 72px;
+          border-radius: 50%;
+          background-color: rgba(140, 59, 36, 0.08);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin: 0 auto 16px;
+        }
+        .onboard-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background-color: #FAF5EE;
+          border: 1px solid rgba(196, 151, 70, 0.4);
+          color: var(--color-gold-dark);
+          padding: 4px 12px;
+          border-radius: var(--radius-full);
+          font-size: 0.75rem;
+          font-weight: 600;
+          margin-bottom: 12px;
+        }
+        .onboard-title {
           font-family: var(--font-heading);
           font-size: 1.85rem;
           color: var(--color-text-main);
-          margin-bottom: 4px;
+          margin-bottom: 8px;
         }
-        .register-subtitle {
-          font-size: 0.85rem;
+        .onboard-subtitle {
+          font-size: 0.9rem;
           color: var(--color-text-muted);
-          margin-bottom: var(--space-4);
+          line-height: 1.5;
         }
-        .role-switcher-tabs {
+        .onboard-form {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+        .form-row-2 {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 8px;
-          background-color: var(--color-bg-secondary);
-          padding: 4px;
-          border-radius: var(--radius-md);
+          gap: 16px;
         }
-        .role-tab-btn {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          padding: 8px 12px;
-          border-radius: var(--radius-sm);
-          font-size: 0.85rem;
-          font-weight: 600;
-          border: none;
-          background: transparent;
-          cursor: pointer;
-          color: var(--color-text-secondary);
-          transition: all var(--transition-fast);
-        }
-        .role-tab-btn.active {
-          background-color: #FFFFFF;
-          color: var(--color-primary);
-          box-shadow: var(--shadow-sm);
-        }
-        .artisan-fields-box {
-          background: var(--color-bg-main);
-          border: 1px solid var(--color-border);
-          border-radius: var(--radius-lg);
-          padding: var(--space-4);
-          margin-bottom: var(--space-4);
-        }
-        .artisan-fields-header {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 0.8rem;
-          font-weight: 700;
-          color: var(--color-gold-dark);
-          text-transform: uppercase;
-          margin-bottom: var(--space-3);
-        }
-        .form-grid-2col {
-          display: grid;
-          grid-template-columns: 1fr;
-          gap: var(--space-3);
-        }
-        @media (min-width: 640px) {
-          .form-grid-2col {
-            grid-template-columns: 1fr 1fr;
+        @media (max-width: 600px) {
+          .form-row-2 {
+            grid-template-columns: 1fr;
           }
         }
-        .register-footer-line {
-          margin-top: var(--space-6);
-          text-align: center;
-          font-size: 0.85rem;
-          color: var(--color-text-muted);
+        .onboard-benefits-box {
+          background-color: #FAF6F0;
+          border: 1px solid var(--color-border);
+          padding: 16px 18px;
+          border-radius: var(--radius-lg);
           display: flex;
-          justify-content: center;
-          gap: 6px;
+          flex-direction: column;
+          gap: 10px;
+          margin-top: 4px;
         }
-        .login-link {
+        .benefit-item {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          font-size: 0.85rem;
+          color: var(--color-text-main);
+        }
+        .onboard-footer {
+          text-align: center;
+          margin-top: 24px;
+          padding-top: 18px;
+          border-top: 1px solid var(--color-border-subtle);
+        }
+        .back-link {
           color: var(--color-primary);
+          text-decoration: none;
+          font-size: 0.88rem;
           font-weight: 600;
+        }
+        .back-link:hover {
+          text-decoration: underline;
         }
       `}</style>
     </div>

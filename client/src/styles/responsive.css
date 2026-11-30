@@ -22,6 +22,9 @@
   .visible-mobile {
     display: none !important;
   }
+  .mobile-bottom-nav {
+    display: none !important;
+  }
 }
 
 .hidden-desktop {
@@ -97,15 +100,18 @@
     bottom: 0;
     left: 0;
     right: 0;
+    width: 100%;
     height: calc(var(--height-bottom-nav) + var(--safe-bottom));
     padding-bottom: var(--safe-bottom);
-    background-color: #FFFFFF;
+    background-color: var(--color-bg-card);
     border-top: 1px solid var(--color-border);
     box-shadow: var(--shadow-bottom-nav);
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    display: grid !important;
+    grid-template-columns: repeat(5, 1fr) !important;
     align-items: center;
     z-index: var(--z-bottom-nav);
+    box-sizing: border-box;
+    transition: background-color var(--transition-normal);
   }
 
   .bottom-nav-item {

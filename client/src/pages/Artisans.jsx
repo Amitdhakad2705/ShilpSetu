@@ -2,9 +2,23 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { INITIAL_ARTISANS } from '../data/mockData';
+import { useLanguage } from '../context/LanguageContext';
 import { MapPin, Award, ShieldCheck, MessageCircle, Store, Search, ArrowRight, Sparkles } from 'lucide-react';
 
+const CRAFT_NAMES_MAP = {
+  'All': 'सभी शिल्प',
+  'Blue Pottery': 'ब्लू पॉटरी',
+  'Madhubani Painting': 'मधुबनी पेंटिंग',
+  'Wooden Handicrafts': 'काष्ठ शिल्प',
+  'Terracotta Pottery': 'टेराकोटा मिट्टी शिल्प',
+  'Brass Art': 'पीतल कला (ढोकरा)',
+  'Handwoven Textiles': 'हथकरघा वस्त्र',
+  'Handmade Jewellery': 'हस्तनिर्मित आभूषण',
+};
+
 const Artisans = () => {
+  const { language, t } = useLanguage();
+  const isHindi = language === 'hi';
   const [artisans, setArtisans] = useState(INITIAL_ARTISANS);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCraft, setSelectedCraft] = useState('All');
@@ -71,11 +85,15 @@ const Artisans = () => {
       <div className="artisans-hero-strip">
         <div className="container">
           <div className="directory-badge">
-            <Sparkles size={14} /> Living Heritage Genealogies
+            <Sparkles size={14} /> {isHindi ? 'जीवंत विरासत परंपरा' : 'Living Heritage Genealogies'}
           </div>
-          <h1 className="directory-title">Master Artisans & Traditional Studios</h1>
+          <h1 className="directory-title">
+            {isHindi ? 'मुख्य शिल्पकार व पारंपरिक स्टूडियो' : 'Master Artisans & Traditional Studios'}
+          </h1>
           <p className="directory-sub">
-            Connect directly with certified master craftsmen across India. Zero brokerage, genuine handmade pedigree, and custom commissions.
+            {isHindi
+              ? 'भारत के प्रमाणित मुख्य शिल्पकारों से सीधे जुड़ें। शून्य दलाली, प्रामाणिक हस्तनिर्मित कृतियां और विशेष कस्टम ऑर्डर।'
+              : 'Connect directly with certified master craftsmen across India. Zero brokerage, genuine handmade pedigree, and custom commissions.'}
           </p>
 
           {/* Search Box */}
@@ -83,7 +101,11 @@ const Artisans = () => {
             <Search size={18} className="search-icon-inside" />
             <input
               type="text"
-              placeholder="Search by artisan name, studio, or craft city (e.g. Jaipur, Madhubani)..."
+              placeholder={
+                isHindi
+                  ? 'शिल्पकार का नाम, स्टूडियो या शहर खोजें (उदा. जयपुर, मधुबनी)...'
+                  : 'Search by artisan name, studio, or craft city (e.g. Jaipur, Madhubani)...'
+              }
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="directory-search-input"
@@ -102,7 +124,7 @@ const Artisans = () => {
               onClick={() => setSelectedCraft(craft)}
               className={`craft-pill-btn ${selectedCraft === craft ? 'active' : ''}`}
             >
-              {craft}
+              {isHindi ? (CRAFT_NAMES_MAP[craft] || craft) : craft}
             </button>
           ))}
         </div>
@@ -111,7 +133,7 @@ const Artisans = () => {
         {loading ? (
           <div style={{ textAlign: 'center', padding: '60px 0' }}>
             <div className="spinner" style={{ margin: '0 auto 12px' }} />
-            <p>Loading master artisan studios...</p>
+            <p>{isHindi ? 'मुख्य शिल्पकार स्टूडियो लोड हो रहे हैं...' : 'Loading master artisan studios...'}</p>
           </div>
         ) : artisans.length > 0 ? (
           <div className="artisans-directory-grid">
@@ -134,11 +156,11 @@ const Artisans = () => {
                     <div className="artisan-meta-block">
                       <div className="title-verified-row">
                         <h3 className="artisan-title">{artisan.displayName}</h3>
-                        <span className="verified-chip" title="Verified Master Artisan">
-                          <ShieldCheck size={14} /> Verified
+                        <span className="verified-chip" title={isHindi ? 'सत्यापित मुख्य शिल्पकार' : 'Verified Master Artisan'}>
+                          <ShieldCheck size={14} /> {isHindi ? 'सत्यापित' : 'Verified'}
                         </span>
                       </div>
-                      <p className="artisan-subname">Master Craftsman: {artisan.name}</p>
+                      <p className="artisan-subname">{isHindi ? `मुख्य शिल्पकार: ${artisan.name}` : `Master Craftsman: ${artisan.name}`}</p>
                       <div className="location-line">
                         <MapPin size={13} color="var(--color-primary)" />
                         <span>{artisan.location?.city}, {artisan.location?.state}</span>
@@ -151,24 +173,26 @@ const Artisans = () => {
 
                     <div className="craft-tags-list">
                       {artisan.craftTypes?.map((c, i) => (
-                        <span key={i} className="craft-tag-badge">{c}</span>
+                        <span key={i} className="craft-tag-badge">
+                          {isHindi ? (CRAFT_NAMES_MAP[c] || c) : c}
+                        </span>
                       ))}
                     </div>
 
                     <div className="experience-awards-line">
                       <div className="exp-item">
                         <Award size={14} color="var(--color-gold-dark)" />
-                        <span>{artisan.experienceYears || 15}+ Years Mastery</span>
+                        <span>{artisan.experienceYears || 15}+ {isHindi ? 'वर्षों का अनुभव' : 'Years Mastery'}</span>
                       </div>
                       {artisan.productCount && (
-                        <span className="works-badge">{artisan.productCount} Creations</span>
+                        <span className="works-badge">{artisan.productCount} {isHindi ? 'कृतियां' : 'Creations'}</span>
                       )}
                     </div>
                   </div>
 
                   <div className="artisan-card-actions">
                     <Link to={`/artisans/${id}`} className="btn btn-primary btn-sm btn-studio">
-                      <span>View Studio & Works</span>
+                      <span>{isHindi ? 'स्टूडियो व शिल्प देखें' : 'View Studio & Works'}</span>
                       <ArrowRight size={14} />
                     </Link>
 
@@ -177,7 +201,7 @@ const Artisans = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn btn-secondary btn-sm btn-whatsapp"
-                      title="Direct WhatsApp"
+                      title={isHindi ? 'सीधा व्हाट्सएप' : 'Direct WhatsApp'}
                     >
                       <MessageCircle size={16} color="#25D366" /> WhatsApp
                     </a>
@@ -187,11 +211,13 @@ const Artisans = () => {
             })}
           </div>
         ) : (
-          <div className="empty-state card" style={{ background: '#FFFFFF', padding: '60px 24px' }}>
+          <div className="empty-state card" style={{ background: 'var(--color-bg-card)', padding: '60px 24px' }}>
             <Store size={36} color="var(--color-gold)" style={{ margin: '0 auto 12px' }} />
-            <h3 className="empty-state-title">No Artisans Found</h3>
+            <h3 className="empty-state-title">{isHindi ? 'कोई शिल्पकार नहीं मिला' : 'No Artisans Found'}</h3>
             <p className="empty-state-text">
-              We couldn't find any verified artisans matching "{searchQuery}". Try selecting "All" categories.
+              {isHindi
+                ? `"${searchQuery}" से मेल खाता कोई शिल्पकार नहीं मिला। "सभी शिल्प" चुनकर देखें।`
+                : `We couldn't find any verified artisans matching "${searchQuery}". Try selecting "All" categories.`}
             </p>
             <button
               type="button"
@@ -201,7 +227,7 @@ const Artisans = () => {
               }}
               className="btn btn-primary btn-sm"
             >
-              Reset Search
+              {isHindi ? 'सर्च रीसेट करें' : 'Reset Search'}
             </button>
           </div>
         )}
@@ -214,17 +240,18 @@ const Artisans = () => {
           padding-bottom: var(--space-16);
         }
         .artisans-hero-strip {
-          background: linear-gradient(180deg, #F9F5EE 0%, #F5ECE0 100%);
+          background-color: var(--color-bg-secondary);
           padding: var(--space-8) 0 var(--space-6);
           border-bottom: 1px solid var(--color-border);
           text-align: center;
+          transition: background-color var(--transition-normal);
         }
         .directory-badge {
           display: inline-flex;
           align-items: center;
           gap: 6px;
           color: var(--color-gold-dark);
-          background: #FFFFFF;
+          background-color: var(--color-bg-card);
           border: 1px solid var(--color-gold-border);
           padding: 4px 12px;
           border-radius: var(--radius-full);
@@ -232,6 +259,7 @@ const Artisans = () => {
           font-weight: 700;
           text-transform: uppercase;
           margin-bottom: var(--space-2);
+          transition: background-color var(--transition-normal);
         }
         .directory-title {
           font-family: var(--font-heading);
@@ -262,10 +290,12 @@ const Artisans = () => {
           padding: 12px 18px 12px 46px;
           border-radius: var(--radius-full);
           border: 1px solid var(--color-border);
-          background-color: #FFFFFF;
+          background-color: var(--color-bg-card);
+          color: var(--color-text-main);
           font-size: var(--text-sm);
           box-shadow: var(--shadow-sm);
           outline: none;
+          transition: background-color var(--transition-normal);
         }
         .directory-search-input:focus {
           border-color: var(--color-primary);
@@ -285,7 +315,7 @@ const Artisans = () => {
         }
         .craft-pill-btn {
           white-space: nowrap;
-          background: #FFFFFF;
+          background-color: var(--color-bg-card);
           border: 1px solid var(--color-border);
           color: var(--color-text-secondary);
           padding: 6px 14px;
@@ -296,7 +326,7 @@ const Artisans = () => {
           transition: all var(--transition-fast);
         }
         .craft-pill-btn.active {
-          background: var(--color-primary);
+          background-color: var(--color-primary);
           color: #FFFFFF;
           border-color: var(--color-primary);
         }
@@ -316,12 +346,13 @@ const Artisans = () => {
           }
         }
         .artisan-full-card {
-          background: #FFFFFF;
+          background-color: var(--color-bg-card);
           border-radius: var(--radius-xl);
           border: 1px solid var(--color-border);
           display: flex;
           flex-direction: column;
           overflow: hidden;
+          transition: background-color var(--transition-normal);
         }
         .artisan-card-header {
           display: flex;

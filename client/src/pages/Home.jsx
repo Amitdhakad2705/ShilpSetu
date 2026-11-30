@@ -1,35 +1,75 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import CategoryBar from '../components/home/CategoryBar';
 import HeroSection from '../components/home/HeroSection';
 import CategoryScroll from '../components/home/CategoryScroll';
 import FeaturedProducts from '../components/home/FeaturedProducts';
 import ValuePillars from '../components/home/ValuePillars';
-import { INITIAL_ARTISANS } from '../data/mockData';
-import { MapPin, Award, ArrowRight, Store } from 'lucide-react';
+import ProductCard from '../components/products/ProductCard';
+import api from '../services/api';
+import { INITIAL_PRODUCTS, INITIAL_ARTISANS } from '../data/mockData';
+import { useLanguage } from '../context/LanguageContext';
+import { MapPin, Award, ArrowRight, Store, Users, X, Sparkles, Filter } from 'lucide-react';
 
 const Home = () => {
+  const { t, isHindi } = useLanguage();
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [allProducts, setAllProducts] = useState(INITIAL_PRODUCTS);
+
+  useEffect(() => {
+    const fetchAllProducts = async () => {
+      try {
+        const res = await api.get('/products');
+        if (res && res.success && res.products && res.products.length > 0) {
+          setAllProducts(res.products);
+        }
+      } catch {}
+    };
+    fetchAllProducts();
+  }, []);
+
+  const handleSelectCategory = (catParam) => {
+    if (catParam === 'All' || selectedCategory === catParam) {
+      setSelectedCategory(null);
+    } else {
+      setSelectedCategory(catParam);
+    }
+  };
+
+  const filteredProducts = selectedCategory
+    ? allProducts.filter((p) => {
+        if (!p.category) return false;
+        const pCat = p.category.toLowerCase();
+        const selCat = selectedCategory.toLowerCase();
+        return pCat.includes(selCat) || selCat.includes(pCat);
+      })
+    : [];
+
   return (
     <div className="home-page-view">
-      {/* 1. Hero Section */}
+      {/* 1. Flipkart-Style Heritage Category Navigation Bar */}
+      <CategoryBar />
+
+      {/* 2. Hero Section */}
       <HeroSection />
 
-      {/* 2. Horizontally scrollable Craft Categories */}
+      {/* 3. Heritage Category Grid */}
       <CategoryScroll />
 
-      {/* 3. Featured Masterpiece Products */}
+      {/* 4. Featured Masterpiece Products */}
       <FeaturedProducts />
 
-      {/* 4. Value Pillars & Direct Impact */}
+      {/* 5. Value Pillars & Direct Impact */}
       <ValuePillars />
 
-      {/* 5. Master Artisan Spotlight */}
+      {/* 6. Master Artisan Spotlight */}
       <section className="artisan-spotlight-section">
         <div className="container">
           <div className="section-head-center">
-            <span className="section-eyebrow">The Living Traditions</span>
-            <h2 className="section-title">Meet Master Artisans Behind the Crafts</h2>
+            <span className="section-eyebrow">{t('livingTraditions')}</span>
+            <h2 className="section-title">{t('meetMasterArtisans')}</h2>
             <p className="section-subtext">
-              Preserving sacred techniques passed down across generations. Connect directly with their registered studios.
+              {t('artisanSpotlightDesc')}
             </p>
           </div>
 
@@ -65,19 +105,25 @@ const Home = () => {
                   <div className="artisan-stats-line">
                     <div className="artisan-exp">
                       <Award size={14} color="var(--color-gold-dark)" />
-                      <span>{artisan.experienceYears}+ Years Craft Mastery</span>
+                      <span>{artisan.experienceYears}+ {t('yearsMastery')}</span>
                     </div>
-                    <span className="artisan-works-count">{artisan.productCount} Creations</span>
+                    <span className="artisan-works-count">{artisan.productCount} {t('creations')}</span>
                   </div>
                 </div>
 
                 <div className="artisan-card-footer">
                   <Link to={`/artisans/${artisan._id}`} className="btn btn-secondary btn-block btn-sm">
-                    View Studio & Works
+                    {t('viewStudio')}
                   </Link>
                 </div>
               </div>
             ))}
+          </div>
+
+          <div style={{ textAlign: 'center', marginTop: 'var(--space-6)' }}>
+            <Link to="/artisans" className="btn btn-primary btn-md">
+              <Users size={18} /> {t('viewAllArtisans')} <ArrowRight size={16} />
+            </Link>
           </div>
         </div>
       </section>
@@ -87,15 +133,15 @@ const Home = () => {
         <div className="container">
           <div className="join-banner-box">
             <div className="join-banner-text">
-              <span className="join-eyebrow">Artisan Empowerment Program</span>
-              <h2 className="join-title">Are you a traditional Indian artisan?</h2>
+              <span className="join-eyebrow">{t('empowermentProgram')}</span>
+              <h2 className="join-title">{t('areYouArtisan')}</h2>
               <p className="join-desc">
-                Showcase your handmade crafts directly to heritage admirers across India. Receive genuine custom commissions with zero commission fees.
+                {t('joinDesc')}
               </p>
             </div>
             <div className="join-banner-action">
               <Link to="/register?role=artisan" className="btn btn-gold btn-lg">
-                <Store size={20} /> Register Your Workshop
+                <Store size={20} /> {t('registerWorkshop')}
               </Link>
             </div>
           </div>
@@ -118,11 +164,12 @@ const Home = () => {
           }
         }
         .artisan-card {
-          background-color: #FFFFFF;
+          background-color: var(--color-bg-card);
           border-radius: var(--radius-lg);
           border: 1px solid var(--color-border);
           display: flex;
           flex-direction: column;
+          transition: background-color var(--transition-normal);
         }
         .artisan-card-header {
           display: flex;
@@ -244,6 +291,97 @@ const Home = () => {
           color: #F8EFEA;
           max-width: 600px;
           line-height: 1.5;
+        }
+
+        /* In-Page Live Category Showcase (Directly below CategoryBar) */
+        .inpage-category-showcase {
+          padding: var(--space-8) 0 var(--space-12);
+          background-color: var(--color-bg-secondary);
+          border-bottom: 1px solid var(--color-border);
+          animation: fadeIn 0.3s ease-out;
+          transition: background-color var(--transition-normal);
+        }
+        .inpage-showcase-header {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          margin-bottom: var(--space-6);
+          padding-bottom: var(--space-4);
+          border-bottom: 1px solid var(--color-border);
+          gap: 16px;
+          flex-wrap: wrap;
+        }
+        .inpage-title-box {
+          display: flex;
+          flex-direction: column;
+        }
+        .inpage-badge-row {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 4px;
+        }
+        .inpage-eyebrow {
+          font-size: 0.72rem;
+          text-transform: uppercase;
+          letter-spacing: 0.08em;
+          color: var(--color-primary);
+          font-weight: 700;
+        }
+        .inpage-count-chip {
+          background-color: var(--color-green-light);
+          color: var(--color-green);
+          border: 1px solid var(--color-green-border);
+          font-size: 0.72rem;
+          font-weight: 700;
+          padding: 2px 8px;
+          border-radius: 999px;
+        }
+        .inpage-title {
+          font-family: var(--font-heading);
+          font-size: clamp(1.6rem, 2.5vw + 0.5rem, 2.4rem);
+          color: var(--color-text-main);
+          line-height: 1.2;
+          margin: 4px 0;
+        }
+        .inpage-subtitle {
+          font-size: 0.85rem;
+          color: var(--color-text-muted);
+        }
+        .btn-clear-inpage {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background-color: var(--color-bg-card);
+          border: 1px solid var(--color-border);
+          padding: 8px 16px;
+          border-radius: var(--radius-full);
+          font-size: 0.82rem;
+          font-weight: 600;
+          color: var(--color-text-main);
+          cursor: pointer;
+          transition: all 0.2s ease;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+        }
+        .btn-clear-inpage:hover {
+          border-color: var(--color-primary);
+          color: var(--color-primary);
+          background-color: var(--color-bg-tertiary);
+        }
+        .inpage-product-grid {
+          margin-top: var(--space-2);
+        }
+        .empty-category-card {
+          padding: var(--space-8);
+          text-align: center;
+          background-color: var(--color-bg-card);
+          border-radius: var(--radius-lg);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 12px;
+          color: var(--color-text-muted);
+          transition: background-color var(--transition-normal);
         }
       `}</style>
     </div>

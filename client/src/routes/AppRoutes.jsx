@@ -33,6 +33,7 @@ import EditProduct from '../pages/artisan/EditProduct';
 import ManageEnquiries from '../pages/artisan/ManageEnquiries';
 
 // Admin Pages
+import AdminLogin from '../pages/admin/AdminLogin';
 import AdminDashboard from '../pages/admin/AdminDashboard';
 import ProductModeration from '../pages/admin/ProductModeration';
 import ArtisanVerification from '../pages/admin/ArtisanVerification';
@@ -138,7 +139,10 @@ const AppRoutes = () => {
         <Route path="enquiries" element={<ManageEnquiries />} />
       </Route>
 
-      {/* 3. Admin Governance Portal */}
+      {/* 3. Dedicated Private Admin Login (Standalone) */}
+      <Route path="/admin/login" element={<AdminLogin />} />
+
+      {/* 4. Admin Governance Portal */}
       <Route
         path="/admin"
         element={

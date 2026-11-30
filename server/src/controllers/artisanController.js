@@ -176,3 +176,65 @@ export const updateMyProfile = async (req, res, next) => {
     next(error);
   }
 };
+
+// @desc    Upgrade existing authenticated customer to an Artisan
+// @route   POST /api/v1/artisans/onboard
+// @access  Private (Authenticated User)
+export const becomeArtisan = async (req, res, next) => {
+  try {
+    const { displayName, craftTypes, city, state, experienceYears, bio, phone } = req.body;
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User account not found.' });
+    }
+
+    user.role = 'artisan';
+    if (phone) user.phone = phone.trim();
+    await user.save({ validateBeforeSave: false });
+
+    let profile = await ArtisanProfile.findOne({ userId: user._id });
+    if (!profile) {
+      profile = await ArtisanProfile.create({
+        userId: user._id,
+        displayName: displayName?.trim() || user.name,
+        bio: bio?.trim() || 'Traditional master craftsman preserving Indian heritage crafts.',
+        craftTypes: craftTypes && craftTypes.length > 0 ? craftTypes : ['Handicrafts'],
+        location: {
+          city: city?.trim() || 'Jaipur',
+          state: state?.trim() || 'Rajasthan',
+        },
+        experienceYears: Number(experienceYears) || 3,
+        verificationStatus: 'pending',
+      });
+    } else {
+      if (displayName) profile.displayName = displayName.trim();
+      if (craftTypes) profile.craftTypes = craftTypes;
+      if (city || state) {
+        profile.location = {
+          city: city || profile.location.city,
+          state: state || profile.location.state,
+        };
+      }
+      if (experienceYears) profile.experienceYears = Number(experienceYears);
+      if (bio) profile.bio = bio.trim();
+      await profile.save();
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Congratulations! Your account has been upgraded to an Artisan Studio.',
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        accountStatus: user.accountStatus,
+      },
+      profile,
+    });
+  } catch (error) {
+    next(error);
+  }
+};

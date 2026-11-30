@@ -313,10 +313,12 @@ const AddProduct = () => {
           color: var(--color-text-muted);
         }
         .add-product-form {
-          background: #FFFFFF;
+          background-color: var(--color-bg-card);
           padding: var(--space-8);
           border-radius: var(--radius-xl);
+          border: 1px solid var(--color-border);
           margin-top: var(--space-6);
+          transition: background-color var(--transition-normal);
         }
         .form-legend-title {
           font-family: var(--font-heading);
@@ -355,7 +357,7 @@ const AddProduct = () => {
           height: 120px;
           border-radius: var(--radius-md);
           overflow: hidden;
-          background: #FFFFFF;
+          background-color: var(--color-bg-card);
           flex-shrink: 0;
           border: 2px solid var(--color-primary);
         }
@@ -380,8 +382,9 @@ const AddProduct = () => {
           gap: 6px;
         }
         .preset-pill {
-          background: #FFFFFF;
+          background-color: var(--color-bg-card);
           border: 1px solid var(--color-border);
+          color: var(--color-text-main);
           font-size: 0.72rem;
           padding: 4px 8px;
           border-radius: var(--radius-sm);
