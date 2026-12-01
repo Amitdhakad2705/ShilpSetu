@@ -1,6 +1,6 @@
 import express from 'express';
 import { upload } from '../middleware/upload.js';
-import { protect, authorize } from '../middleware/auth.js';
+import { protect } from '../middleware/auth.js';
 import { cloudinary, isCloudinaryConfigured } from '../config/cloudinary.js';
 
 const router = express.Router();
@@ -8,7 +8,6 @@ const router = express.Router();
 router.post(
   '/',
   protect,
-  authorize('artisan', 'admin'),
   upload.single('image'),
   async (req, res, next) => {
     try {
@@ -19,10 +18,12 @@ router.post(
         });
       }
 
+      const folder = req.query.type === 'avatar' ? 'shilpsetu/avatars' : 'shilpsetu/products';
+
       // If Cloudinary is configured, upload to Cloudinary
       if (isCloudinaryConfigured) {
         const result = await cloudinary.uploader.upload(req.file.path, {
-          folder: 'shilpsetu/products',
+          folder,
         });
         return res.status(200).json({
           success: true,

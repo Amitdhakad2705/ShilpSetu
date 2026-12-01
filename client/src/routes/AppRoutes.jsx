@@ -19,6 +19,7 @@ import About from '../pages/About';
 import Contact from '../pages/Contact';
 import Login from '../pages/Login';
 import Register from '../pages/Register';
+import Profile from '../pages/Profile';
 import NotFound from '../pages/NotFound';
 
 // Customer Pages
@@ -117,6 +118,14 @@ const AppRoutes = () => {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute allowedRoles={['customer', 'artisan', 'admin']}>
+              <Profile />
+            </ProtectedRoute>
+          }
+        />
 
         {/* Catch-all 404 */}
         <Route path="*" element={<NotFound />} />
@@ -137,6 +146,7 @@ const AppRoutes = () => {
         <Route path="add-product" element={<AddProduct />} />
         <Route path="edit-product/:id" element={<EditProduct />} />
         <Route path="enquiries" element={<ManageEnquiries />} />
+        <Route path="profile" element={<Profile />} />
       </Route>
 
       {/* 3. Dedicated Private Admin Login (Standalone) */}

@@ -5,6 +5,7 @@ import {
   Search,
   X,
   User,
+  UserCog,
   Compass,
   Users,
   Sparkles,
@@ -261,12 +262,24 @@ const MobileHeader = () => {
           {isAuthenticated ? (
             <div className="drawer-user-card">
               <div className="drawer-user-avatar">
-                {user.name.charAt(0).toUpperCase()}
+                {user.avatar ? (
+                  <img src={user.avatar} alt={user.name} className="drawer-avatar-photo" />
+                ) : (
+                  user.name.charAt(0).toUpperCase()
+                )}
               </div>
               <div className="drawer-user-info">
                 <span className="drawer-user-name">{user.name}</span>
                 <span className="drawer-user-badge">{user.role.toUpperCase()}</span>
               </div>
+              <Link
+                to={user.role === 'artisan' ? '/artisan/profile' : '/profile'}
+                className="drawer-edit-dp-btn"
+                onClick={closeDrawer}
+                title={t('manageProfile')}
+              >
+                <UserCog size={15} />
+              </Link>
             </div>
           ) : (
             <div className="drawer-guest-card">
@@ -367,6 +380,17 @@ const MobileHeader = () => {
               <span className="drawer-pill-badge gold">{isHindi ? 'सीधा कोट' : 'Direct Quote'}</span>
             </div>
           </Link>
+
+          {isAuthenticated && (
+            <Link
+              to={user.role === 'artisan' ? '/artisan/profile' : '/profile'}
+              className="drawer-link-item"
+              onClick={closeDrawer}
+            >
+              <UserCog size={18} className="drawer-icon" />
+              <span>{t('manageProfile')}</span>
+            </Link>
+          )}
 
           {/* Become an Artisan CTA */}
           {isAuthenticated && user.role === 'artisan' ? (
@@ -887,8 +911,8 @@ const MobileHeader = () => {
           gap: 12px;
         }
         .drawer-user-avatar {
-          width: 38px;
-          height: 38px;
+          width: 40px;
+          height: 40px;
           border-radius: 50%;
           background-color: var(--color-primary);
           color: #FFFFFF;
@@ -897,6 +921,26 @@ const MobileHeader = () => {
           justify-content: center;
           font-weight: 700;
           font-size: 1rem;
+          overflow: hidden;
+          flex-shrink: 0;
+        }
+        .drawer-avatar-photo {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+        .drawer-edit-dp-btn {
+          margin-left: auto;
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
+          background-color: var(--color-bg-card);
+          border: 1px solid var(--color-border);
+          color: var(--color-primary);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
         }
         .drawer-user-info {
           display: flex;

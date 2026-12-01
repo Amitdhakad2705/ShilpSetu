@@ -158,26 +158,102 @@ export const getMe = async (req, res, next) => {
   }
 };
 
-// @desc    Update user profile
+// @desc    Update user profile (DP, name, email, phone, optional password)
 // @route   PATCH /api/v1/users/me
 // @access  Private
 export const updateMe = async (req, res, next) => {
   try {
-    const { name, phone, avatar } = req.body;
-    const updates = {};
-    if (name) updates.name = name.trim();
-    if (phone !== undefined) updates.phone = phone.trim();
-    if (avatar) updates.avatar = avatar;
+    const { name, email, phone, avatar, currentPassword, newPassword } = req.body;
 
-    const updatedUser = await User.findByIdAndUpdate(req.user.id, updates, {
-      new: true,
-      runValidators: true,
-    });
+    const user = await User.findById(req.user.id).select('+passwordHash');
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User account not found.',
+      });
+    }
+
+    if (name !== undefined && name.trim()) {
+      user.name = name.trim();
+    }
+
+    if (phone !== undefined) {
+      user.phone = phone.trim();
+    }
+
+    if (avatar !== undefined) {
+      user.avatar = avatar;
+    }
+
+    if (email !== undefined && email.trim()) {
+      const normalizedEmail = email.toLowerCase().trim();
+      if (normalizedEmail !== user.email) {
+        const duplicate = await User.findOne({
+          email: normalizedEmail,
+          _id: { $ne: user._id },
+        });
+        if (duplicate) {
+          return res.status(409).json({
+            success: false,
+            message: 'This email address is already registered to another account.',
+          });
+        }
+        user.email = normalizedEmail;
+      }
+    }
+
+    if (newPassword) {
+      if (!currentPassword) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please enter your current password to set a new password.',
+        });
+      }
+      const isMatch = await user.comparePassword(currentPassword);
+      if (!isMatch) {
+        return res.status(401).json({
+          success: false,
+          message: 'Current password is incorrect.',
+        });
+      }
+      if (newPassword.length < 6) {
+        return res.status(400).json({
+          success: false,
+          message: 'New password must be at least 6 characters long.',
+        });
+      }
+      user.passwordHash = await User.hashPassword(newPassword);
+    }
+
+    await user.save();
+
+    let artisanProfile = null;
+    if (user.role === 'artisan') {
+      if (avatar !== undefined) {
+        artisanProfile = await ArtisanProfile.findOneAndUpdate(
+          { userId: user._id },
+          { 'profileImage.url': avatar || '' },
+          { new: true }
+        );
+      } else {
+        artisanProfile = await ArtisanProfile.findOne({ userId: user._id });
+      }
+    }
 
     return res.status(200).json({
       success: true,
-      message: 'Profile updated successfully',
-      user: updatedUser,
+      message: 'Profile updated successfully.',
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        phone: user.phone,
+        accountStatus: user.accountStatus,
+        avatar: user.avatar,
+        createdAt: user.createdAt,
+      },
+      artisanProfile,
     });
   } catch (error) {
     next(error);

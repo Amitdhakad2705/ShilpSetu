@@ -6,6 +6,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import api from '../../services/api';
 import {
   User,
+  UserCog,
   MessageSquare,
   Heart,
   Clock,
@@ -93,7 +94,11 @@ const CustomerDashboard = () => {
         <div className="dashboard-welcome-banner card">
           <div className="welcome-avatar-block">
             <div className="avatar-circle">
-              {user?.name?.charAt(0).toUpperCase() || 'C'}
+              {user?.avatar ? (
+                <img src={user.avatar} alt={user.name} className="dashboard-avatar-photo" />
+              ) : (
+                user?.name?.charAt(0).toUpperCase() || 'C'
+              )}
             </div>
             <div>
               <span className="welcome-eyebrow">{isHindi ? 'ग्राहक खाता' : 'Customer Account'}</span>
@@ -105,6 +110,9 @@ const CustomerDashboard = () => {
           </div>
 
           <div className="welcome-actions">
+            <Link to="/profile" className="btn btn-outline btn-sm">
+              <UserCog size={15} /> {isHindi ? 'प्रोफ़ाइल संपादित करें' : 'Manage Profile'}
+            </Link>
             <Link to="/" className="btn btn-secondary btn-sm">
               <Compass size={15} /> {isHindi ? 'होम पेज' : 'Home'}
             </Link>
@@ -291,6 +299,13 @@ const CustomerDashboard = () => {
           display: flex;
           align-items: center;
           justify-content: center;
+          overflow: hidden;
+          flex-shrink: 0;
+        }
+        .dashboard-avatar-photo {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
         }
         .welcome-eyebrow {
           font-size: 0.72rem;
@@ -311,6 +326,7 @@ const CustomerDashboard = () => {
         .welcome-actions {
           display: flex;
           gap: var(--space-2);
+          flex-wrap: wrap;
         }
         .metrics-cards-row {
           display: grid;

@@ -156,7 +156,12 @@ export const updateMyProfile = async (req, res, next) => {
     if (craftTypes) updates.craftTypes = Array.isArray(craftTypes) ? craftTypes : [craftTypes];
     if (location) updates.location = location;
     if (experienceYears !== undefined) updates.experienceYears = Number(experienceYears);
-    if (profileImage) updates.profileImage = profileImage;
+    if (profileImage) {
+      updates.profileImage =
+        typeof profileImage === 'string'
+          ? { url: profileImage, publicId: '' }
+          : profileImage;
+    }
     if (bannerImage) updates.bannerImage = bannerImage;
     if (awards) updates.awards = Array.isArray(awards) ? awards : [awards];
     if (whatsappNumber !== undefined) updates.whatsappNumber = whatsappNumber.trim();
@@ -166,6 +171,10 @@ export const updateMyProfile = async (req, res, next) => {
       updates,
       { new: true, runValidators: true, upsert: true }
     );
+
+    if (updates.profileImage?.url !== undefined) {
+      await User.findByIdAndUpdate(req.user._id, { avatar: updates.profileImage.url });
+    }
 
     return res.status(200).json({
       success: true,

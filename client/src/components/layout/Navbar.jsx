@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Search, Heart, User, LogOut, ChevronDown, PlusCircle, Shield, Store, Sparkles, Globe, Sun, Moon, ShieldCheck, Phone } from 'lucide-react';
+import { Search, Heart, User, UserCog, LogOut, ChevronDown, PlusCircle, Shield, Store, Sparkles, Globe, Sun, Moon, ShieldCheck, Phone } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -387,7 +387,11 @@ const Navbar = () => {
                   title={isHindi ? 'खाता मेनू खोलें' : 'Open Account Menu'}
                 >
                   <div className="user-avatar-circle">
-                    <User size={15} />
+                    {user.avatar ? (
+                      <img src={user.avatar} alt={user.name} className="user-avatar-photo" />
+                    ) : (
+                      <User size={15} />
+                    )}
                   </div>
                   <div className="user-text-wrap">
                     <span className="user-account-badge">{isHindi ? 'खाता' : 'Account'}</span>
@@ -442,6 +446,14 @@ const Navbar = () => {
                       onClick={() => setDropdownOpen(false)}
                     >
                       <User size={16} /> {isHindi ? 'मेरा खाता व पूछताछ' : 'My Account & Enquiries'}
+                    </Link>
+
+                    <Link
+                      to="/profile"
+                      className="dropdown-item"
+                      onClick={() => setDropdownOpen(false)}
+                    >
+                      <UserCog size={16} /> {t('manageProfile')}
                     </Link>
 
                     {!isArtisan && !isAdmin && (
@@ -793,6 +805,12 @@ const Navbar = () => {
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
+          overflow: hidden;
+        }
+        .user-avatar-photo {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
         }
         .user-text-wrap {
           display: flex;

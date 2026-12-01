@@ -7,6 +7,7 @@ import {
   PlusCircle,
   MessageSquare,
   User,
+  UserCog,
   LogOut,
   Store,
   Menu,
@@ -89,7 +90,15 @@ const ArtisanLayout = () => {
           <aside className={`artisan-sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}>
             <div className="artisan-profile-summary">
               <div className="artisan-avatar-sm">
-                {user?.name?.charAt(0).toUpperCase() || 'A'}
+                {(user?.avatar || artisanProfile?.profileImage?.url) ? (
+                  <img
+                    src={user?.avatar || artisanProfile?.profileImage?.url}
+                    alt={user?.name || 'Artisan'}
+                    className="artisan-avatar-photo"
+                  />
+                ) : (
+                  user?.name?.charAt(0).toUpperCase() || 'A'
+                )}
               </div>
               <div>
                 <h4 className="artisan-studio-title">
@@ -146,6 +155,15 @@ const ArtisanLayout = () => {
               >
                 <Store size={18} />
                 <span>Storefront</span>
+              </NavLink>
+
+              <NavLink
+                to="/artisan/profile"
+                className={({ isActive }) => `artisan-nav-item ${isActive ? 'active' : ''}`}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <UserCog size={18} />
+                <span>Manage Your Profile</span>
               </NavLink>
 
               <div className="artisan-nav-divider" />
@@ -405,6 +423,13 @@ const ArtisanLayout = () => {
           align-items: center;
           justify-content: center;
           font-size: 1.1rem;
+          overflow: hidden;
+          flex-shrink: 0;
+        }
+        .artisan-avatar-photo {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
         }
         .artisan-studio-title {
           font-size: 0.95rem;
