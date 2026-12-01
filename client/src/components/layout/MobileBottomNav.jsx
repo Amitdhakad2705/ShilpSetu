@@ -1,11 +1,12 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
-import { Home, Compass, Heart, MessageSquare, User, Store, Shield } from 'lucide-react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { Home, Compass, Heart, MessageSquare, User } from 'lucide-react';
 import { useWishlist } from '../../context/WishlistContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 
 const MobileBottomNav = () => {
+  const { pathname } = useLocation();
   const { wishlistCount } = useWishlist();
   const { isAuthenticated, isArtisan, isAdmin } = useAuth();
   const { t } = useLanguage();
@@ -23,12 +24,25 @@ const MobileBottomNav = () => {
     ? t('login')
     : t('account');
 
+  const isHomeActive = pathname === '/';
+  const isExploreActive =
+    pathname === '/explore' ||
+    pathname.startsWith('/products') ||
+    pathname.startsWith('/artisans');
+  const isEnquiriesActive = isAuthenticated && pathname === '/customer/enquiries';
+  const isWishlistActive = pathname === '/wishlist';
+  const isAccountActive = isAuthenticated
+    ? pathname.startsWith('/customer/dashboard') ||
+      pathname === '/profile' ||
+      pathname.startsWith('/artisan') ||
+      pathname.startsWith('/admin')
+    : pathname === '/login' || pathname === '/register';
+
   return (
     <nav className="mobile-bottom-nav visible-mobile" aria-label="Customer Mobile Bottom Navigation">
       <NavLink
         to="/"
-        className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
-        end
+        className={`bottom-nav-item ${isHomeActive ? 'active' : ''}`}
       >
         <Home size={20} />
         <span>{t('home')}</span>
@@ -36,7 +50,7 @@ const MobileBottomNav = () => {
 
       <NavLink
         to="/explore"
-        className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
+        className={`bottom-nav-item ${isExploreActive ? 'active' : ''}`}
       >
         <Compass size={20} />
         <span>{t('explore')}</span>
@@ -44,7 +58,7 @@ const MobileBottomNav = () => {
 
       <NavLink
         to={isAuthenticated ? '/customer/enquiries' : '/login'}
-        className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
+        className={`bottom-nav-item ${isEnquiriesActive ? 'active' : ''}`}
       >
         <MessageSquare size={20} />
         <span>{t('orders')}</span>
@@ -52,7 +66,7 @@ const MobileBottomNav = () => {
 
       <NavLink
         to="/wishlist"
-        className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
+        className={`bottom-nav-item ${isWishlistActive ? 'active' : ''}`}
       >
         <div style={{ position: 'relative' }}>
           <Heart size={20} />
@@ -65,7 +79,7 @@ const MobileBottomNav = () => {
 
       <NavLink
         to={accountPath}
-        className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
+        className={`bottom-nav-item ${isAccountActive ? 'active' : ''}`}
       >
         <User size={20} />
         <span>{accountLabel}</span>
