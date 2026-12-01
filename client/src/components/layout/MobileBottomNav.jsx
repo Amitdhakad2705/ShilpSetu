@@ -8,16 +8,15 @@ import { useLanguage } from '../../context/LanguageContext';
 const MobileBottomNav = () => {
   const { pathname } = useLocation();
   const { wishlistCount } = useWishlist();
-  const { isAuthenticated, isArtisan, isAdmin } = useAuth();
+  const { isAuthenticated, isAdmin } = useAuth();
   const { t } = useLanguage();
 
-  // Dynamic account destination & label based on role
+  // Storefront bottom nav opens Customer Account for buyers & artisans
+  // (artisans can jump to Artisan Studio from Customer Account or the top Menu drawer).
   const accountPath = !isAuthenticated
     ? '/login'
     : isAdmin
     ? '/admin/dashboard'
-    : isArtisan
-    ? '/artisan/dashboard'
     : '/customer/dashboard';
 
   const accountLabel = !isAuthenticated
