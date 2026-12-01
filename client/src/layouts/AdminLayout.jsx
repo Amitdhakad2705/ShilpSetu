@@ -25,36 +25,27 @@ const AdminLayout = () => {
       <header className="admin-top-nav">
         <div className="admin-nav-inner container">
           <div className="admin-logo-side">
-            <button
-              type="button"
-              className="admin-menu-toggle visible-mobile"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            >
-              {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
-            </button>
             <Link to="/" className="admin-brand-link">
               <img src="/logo.svg" alt="ShilpSetu" className="admin-logo-img" />
               <div className="admin-brand-titles">
                 <span className="admin-portal-name">ShilpSetu Admin Console</span>
-                <span className="admin-portal-sub">Superuser Quality & Governance Panel</span>
+                <span className="admin-portal-sub">Quality &amp; Governance Panel</span>
               </div>
             </Link>
           </div>
 
           <div className="admin-top-actions">
-            <Link to="/explore" className="btn btn-secondary btn-sm" target="_blank">
+            <Link to="/explore" className="btn btn-secondary btn-sm admin-public-btn" target="_blank">
               <Compass size={14} /> Public Website
             </Link>
             <button
               type="button"
-              onClick={() => {
-                logout();
-                navigate('/');
-              }}
-              className="btn btn-ghost btn-sm"
-              title="Logout"
+              className="admin-menu-toggle"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
             >
-              <LogOut size={16} />
+              <span>{mobileMenuOpen ? 'Close' : 'Menu'}</span>
+              {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
           </div>
         </div>
@@ -120,6 +111,31 @@ const AdminLayout = () => {
                 <MessageSquare size={18} />
                 <span>Platform Enquiries</span>
               </NavLink>
+
+              <div className="admin-nav-divider" />
+
+              <Link
+                to="/explore"
+                className="admin-nav-item"
+                target="_blank"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <Compass size={18} />
+                <span>Public Website</span>
+              </Link>
+
+              <button
+                type="button"
+                className="admin-nav-item admin-logout-item"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  logout();
+                  navigate('/');
+                }}
+              >
+                <LogOut size={18} />
+                <span>Logout</span>
+              </button>
             </nav>
           </aside>
 
@@ -153,49 +169,85 @@ const AdminLayout = () => {
           display: flex;
           align-items: center;
           justify-content: space-between;
+          gap: 10px;
           width: 100%;
         }
         .admin-logo-side {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
+          min-width: 0;
+          flex: 1;
         }
         .admin-menu-toggle {
-          background: none;
-          border: none;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background: rgba(255, 255, 255, 0.12);
+          border: 1px solid rgba(255, 255, 255, 0.25);
+          border-radius: var(--radius-full);
+          padding: 6px 12px;
           color: #FFFFFF;
+          font-size: 0.82rem;
+          font-weight: 600;
           cursor: pointer;
+          flex-shrink: 0;
+        }
+        @media (min-width: 1024px) {
+          .admin-menu-toggle {
+            display: none !important;
+          }
         }
         .admin-brand-link {
           display: flex;
           align-items: center;
           gap: 10px;
           text-decoration: none;
+          min-width: 0;
+          max-width: 100%;
         }
         .admin-logo-img {
-          width: 36px;
-          height: 36px;
+          width: 34px;
+          height: 34px;
+          flex-shrink: 0;
         }
         .admin-brand-titles {
           display: flex;
           flex-direction: column;
+          min-width: 0;
         }
         .admin-portal-name {
           font-family: var(--font-heading);
-          font-size: 1.25rem;
+          font-size: clamp(0.88rem, 2.4vw, 1.25rem);
           font-weight: 700;
           color: #FFFFFF;
-          line-height: 1.1;
+          line-height: 1.15;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
         .admin-portal-sub {
-          font-size: 0.65rem;
+          font-size: clamp(0.5rem, 1.3vw, 0.65rem);
           color: var(--color-gold-light);
           text-transform: uppercase;
+          letter-spacing: 0.03em;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
         .admin-top-actions {
           display: flex;
           align-items: center;
           gap: var(--space-3);
+          flex-shrink: 0;
+        }
+        .admin-public-btn {
+          display: none;
+        }
+        @media (min-width: 1024px) {
+          .admin-public-btn {
+            display: inline-flex;
+          }
         }
         .admin-main-body {
           margin-top: var(--space-6);
@@ -279,6 +331,24 @@ const AdminLayout = () => {
           background-color: var(--color-primary-50);
           color: var(--color-primary);
           font-weight: 700;
+        }
+        .admin-nav-divider {
+          height: 1px;
+          background-color: var(--color-border);
+          margin: 12px 10px 8px;
+        }
+        .admin-logout-item {
+          width: 100%;
+          background: none;
+          border: none;
+          cursor: pointer;
+          color: #D32F2F;
+          font-weight: 600;
+          text-align: left;
+        }
+        .admin-logout-item:hover {
+          background-color: rgba(211, 47, 47, 0.08);
+          color: #B71C1C;
         }
       `}</style>
     </div>

@@ -30,13 +30,6 @@ const ArtisanLayout = () => {
       <header className="artisan-top-nav">
         <div className="artisan-nav-inner container">
           <div className="artisan-logo-side">
-            <button
-              type="button"
-              className="artisan-menu-toggle visible-mobile"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            >
-              {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
-            </button>
             <Link to="/" className="artisan-brand-link">
               <img src="/logo.svg" alt="ShilpSetu" className="artisan-logo-img" />
               <div className="artisan-brand-titles">
@@ -67,14 +60,12 @@ const ArtisanLayout = () => {
 
             <button
               type="button"
-              onClick={() => {
-                logout();
-                navigate('/');
-              }}
-              className="btn btn-ghost btn-sm"
-              title="Logout"
+              className="artisan-menu-toggle"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
             >
-              <LogOut size={16} />
+              <span>{mobileMenuOpen ? 'Close' : 'Menu'}</span>
+              {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
           </div>
         </div>
@@ -177,6 +168,21 @@ const ArtisanLayout = () => {
                 <Compass size={18} />
                 <span>Explore Marketplace</span>
               </NavLink>
+
+              <div className="artisan-nav-divider" />
+
+              <button
+                type="button"
+                className="artisan-nav-item artisan-logout-item"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  logout();
+                  navigate('/');
+                }}
+              >
+                <LogOut size={18} />
+                <span>Logout</span>
+              </button>
             </nav>
           </aside>
 
@@ -241,56 +247,90 @@ const ArtisanLayout = () => {
           display: flex;
           align-items: center;
           justify-content: space-between;
+          gap: 10px;
           width: 100%;
         }
         .artisan-logo-side {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
+          min-width: 0;
+          flex: 1;
         }
         .artisan-menu-toggle {
-          background: none;
-          border: none;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background-color: var(--color-bg-secondary);
+          border: 1px solid var(--color-border);
+          border-radius: var(--radius-full);
+          padding: 6px 12px;
           cursor: pointer;
           color: var(--color-text-main);
-          display: flex;
+          font-size: 0.82rem;
+          font-weight: 600;
+          flex-shrink: 0;
+          transition: background-color var(--transition-fast);
+        }
+        .artisan-menu-toggle:hover {
+          border-color: var(--color-primary);
+          color: var(--color-primary);
+        }
+        @media (min-width: 1024px) {
+          .artisan-menu-toggle {
+            display: none !important;
+          }
         }
         .artisan-brand-link {
           display: flex;
           align-items: center;
           gap: 10px;
           text-decoration: none;
+          min-width: 0;
+          max-width: 100%;
         }
         .artisan-logo-img {
-          width: 36px;
-          height: 36px;
+          width: 34px;
+          height: 34px;
+          flex-shrink: 0;
         }
         .artisan-brand-titles {
           display: flex;
           flex-direction: column;
+          min-width: 0;
         }
         .portal-name {
           font-family: var(--font-heading);
-          font-size: 1.25rem;
+          font-size: clamp(0.88rem, 2.4vw, 1.25rem);
           font-weight: 700;
           color: var(--color-primary);
-          line-height: 1.1;
+          line-height: 1.15;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
         .portal-sub {
-          font-size: 0.65rem;
+          font-size: clamp(0.5rem, 1.3vw, 0.65rem);
           color: var(--color-gold-dark);
           text-transform: uppercase;
           font-weight: 600;
+          letter-spacing: 0.03em;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
         .artisan-top-actions {
           display: flex;
           align-items: center;
           gap: var(--space-3);
+          flex-shrink: 0;
         }
+        .switch-customer-top-btn,
         .preview-store-btn {
           display: none;
         }
-        @media (min-width: 640px) {
+        @media (min-width: 1024px) {
+          .switch-customer-top-btn,
           .preview-store-btn {
             display: inline-flex;
           }
@@ -330,11 +370,16 @@ const ArtisanLayout = () => {
           top: 64px;
           left: 0;
           right: 0;
-          bottom: var(--height-bottom-nav);
+          bottom: calc(var(--height-bottom-nav) + var(--safe-bottom));
           background-color: var(--color-bg-card);
           z-index: var(--z-drawer);
           border-radius: 0;
           overflow-y: auto;
+        }
+        @media (min-width: 769px) and (max-width: 1023px) {
+          .artisan-sidebar.mobile-open {
+            bottom: 0;
+          }
         }
         .artisan-profile-summary {
           display: flex;
@@ -410,9 +455,21 @@ const ArtisanLayout = () => {
           letter-spacing: 0.06em;
         }
         .switch-customer-top-btn {
-          display: inline-flex;
           align-items: center;
           gap: 6px;
+        }
+        .artisan-logout-item {
+          width: 100%;
+          background: none;
+          border: none;
+          cursor: pointer;
+          color: #D32F2F;
+          font-weight: 600;
+          text-align: left;
+        }
+        .artisan-logout-item:hover {
+          background-color: rgba(211, 47, 47, 0.08);
+          color: #B71C1C;
         }
         .mobile-artisan-bottom-nav {
           display: none !important;
