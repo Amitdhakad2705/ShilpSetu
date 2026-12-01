@@ -256,6 +256,7 @@ const ManageUsers = () => {
         }
         .users-table-scroll {
           overflow-x: auto;
+          max-width: 100%;
         }
         .admin-users-table {
           width: 100%;

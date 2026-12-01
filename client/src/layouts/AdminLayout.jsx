@@ -252,6 +252,11 @@ const AdminLayout = () => {
         .admin-main-body {
           margin-top: var(--space-6);
           flex: 1;
+          min-width: 0;
+        }
+        .admin-content-main {
+          min-width: 0;
+          max-width: 100%;
         }
         .admin-sidebar {
           background-color: var(--color-bg-card);

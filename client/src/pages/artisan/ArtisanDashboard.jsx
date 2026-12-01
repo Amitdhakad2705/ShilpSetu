@@ -227,7 +227,7 @@ const ArtisanDashboard = () => {
           <div className="bar-graph-grid">
             {monthlyAnalytics.map((item, idx) => {
               const val = activeChartMetric === 'enquiries' ? item.enquiries : item.views;
-              const barHeightPct = Math.round((val / maxChartVal) * 100);
+              const barHeightPct = Math.max(10, Math.round((val / maxChartVal) * 100));
               return (
                 <div key={idx} className="bar-column">
                   <div className="bar-track">
@@ -374,12 +374,72 @@ const ArtisanDashboard = () => {
             </tbody>
           </table>
         </div>
+
+        {/* Mobile Clean Cards for Catalog (No Table Cutoff) */}
+        <div className="mobile-catalog-cards">
+          {recentProducts.map((p) => {
+            const isStocked = p.availability === 'in_stock';
+            return (
+              <div key={`mob_${p._id || p.id}`} className="mobile-catalog-card">
+                <div className="mobile-cat-top">
+                  <img
+                    src={p.images?.[0]?.url || p.images?.[0] || '/logo.svg'}
+                    alt={p.title}
+                    className="table-thumb"
+                  />
+                  <div className="mobile-cat-info">
+                    <span className="table-product-title">{p.title}</span>
+                    <span className="mobile-cat-meta">{p.category} • <strong className="table-price">₹{p.price.toLocaleString('en-IN')}</strong></span>
+                  </div>
+                </div>
+                <div className="mobile-cat-bottom">
+                  <div className="mobile-cat-badges">
+                    <span className={`badge badge-${p.moderationStatus === 'approved' ? 'approved' : p.moderationStatus === 'rejected' ? 'rejected' : 'pending'}`}>
+                      {(p.moderationStatus || 'approved').toUpperCase()}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleStock(p._id || p.id, p.availability)}
+                      className={`stock-toggle-pill ${isStocked ? 'stock-in' : 'stock-order'}`}
+                    >
+                      <span className="stock-switch-indicator" />
+                      <span className="stock-switch-text">
+                        {isStocked ? 'In Stock' : 'Made to Order'}
+                      </span>
+                    </button>
+                  </div>
+                  <Link to={`/products/${p._id || p.id}`} className="table-view-link">
+                    View →
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       <style>{`
         .artisan-dashboard-view {
           display: flex;
           flex-direction: column;
+          width: 100%;
+          max-width: 100%;
+          min-width: 0;
+        }
+        .dashboard-section {
+          background-color: var(--color-bg-card);
+          padding: var(--space-4);
+          border-radius: var(--radius-xl);
+          border: 1px solid var(--color-border);
+          width: 100%;
+          max-width: 100%;
+          min-width: 0;
+          box-sizing: border-box;
+        }
+        @media (min-width: 640px) {
+          .dashboard-section {
+            padding: var(--space-6);
+          }
         }
         .dashboard-head-banner {
           display: flex;
@@ -481,6 +541,7 @@ const ArtisanDashboard = () => {
         .chart-metric-toggles {
           display: flex;
           gap: 6px;
+          flex-wrap: wrap;
         }
         .metric-toggle-btn {
           display: inline-flex;
@@ -504,13 +565,13 @@ const ArtisanDashboard = () => {
         .visual-chart-container {
           display: flex;
           flex-direction: column;
-          gap: 16px;
-          padding: 12px 0 6px 0;
+          gap: 14px;
+          padding: 8px 0 4px 0;
         }
         .chart-growth-stat-bar {
           display: flex;
           align-items: center;
-          gap: 16px;
+          gap: 8px 16px;
           font-size: 0.82rem;
           color: var(--color-text-secondary);
           flex-wrap: wrap;
@@ -525,11 +586,11 @@ const ArtisanDashboard = () => {
         }
         .bar-graph-grid {
           display: grid;
-          grid-template-columns: repeat(6, 1fr);
-          gap: 12px;
-          height: 180px;
+          grid-template-columns: repeat(6, minmax(0, 1fr));
+          gap: 8px;
+          height: 190px;
           align-items: flex-end;
-          padding: 10px 10px 0 10px;
+          padding: 16px 8px 8px 8px;
           border-bottom: 2px solid var(--color-border);
           background: var(--color-bg-secondary);
           border-radius: var(--radius-md);
@@ -540,16 +601,18 @@ const ArtisanDashboard = () => {
           align-items: center;
           height: 100%;
           justify-content: flex-end;
-          gap: 8px;
+          gap: 6px;
         }
         .bar-track {
           position: relative;
           width: 100%;
           max-width: 42px;
-          height: 130px;
+          height: 128px;
           display: flex;
-          align-items: flex-end;
-          justify-content: center;
+          flex-direction: column;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 4px;
         }
         .bar-fill {
           width: 100%;
@@ -563,14 +626,13 @@ const ArtisanDashboard = () => {
           background: linear-gradient(180deg, #3B82F6 0%, #1D4ED8 100%);
         }
         .bar-hover-val {
-          position: absolute;
-          top: -22px;
-          font-size: 0.7rem;
+          font-size: 0.68rem;
           font-weight: 700;
           color: var(--color-text-main);
+          line-height: 1;
         }
         .bar-month-label {
-          font-size: 0.75rem;
+          font-size: 0.72rem;
           color: var(--color-text-muted);
           font-weight: 600;
         }
@@ -692,7 +754,62 @@ const ArtisanDashboard = () => {
           color: var(--color-text-muted);
         }
         .products-table-wrap {
+          display: none;
           overflow-x: auto;
+          max-width: 100%;
+        }
+        .mobile-catalog-cards {
+          display: flex;
+          flex-direction: column;
+          gap: var(--space-3);
+        }
+        .mobile-catalog-card {
+          background: var(--color-bg-main);
+          border: 1px solid var(--color-border);
+          border-radius: var(--radius-md);
+          padding: 12px;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .mobile-cat-top {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+        .mobile-cat-info {
+          display: flex;
+          flex-direction: column;
+          min-width: 0;
+          flex: 1;
+        }
+        .mobile-cat-meta {
+          font-size: 0.78rem;
+          color: var(--color-text-muted);
+          margin-top: 2px;
+        }
+        .mobile-cat-bottom {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          flex-wrap: wrap;
+          padding-top: 8px;
+          border-top: 1px solid var(--color-border-subtle);
+        }
+        .mobile-cat-badges {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        @media (min-width: 769px) {
+          .products-table-wrap {
+            display: block;
+          }
+          .mobile-catalog-cards {
+            display: none;
+          }
         }
         .products-table {
           width: 100%;

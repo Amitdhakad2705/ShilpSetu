@@ -123,16 +123,26 @@ const AllEnquiries = () => {
         .all-enquiries-admin-page {
           display: flex;
           flex-direction: column;
+          min-width: 0;
+          max-width: 100%;
         }
         .enquiries-table-card {
-          background: #FFFFFF;
-          padding: var(--space-6);
+          background: var(--color-bg-card);
+          padding: var(--space-4);
           border-radius: var(--radius-xl);
           border: 1px solid var(--color-border);
           margin-top: var(--space-6);
+          max-width: 100%;
+          min-width: 0;
+        }
+        @media (min-width: 640px) {
+          .enquiries-table-card {
+            padding: var(--space-6);
+          }
         }
         .table-scroll-container {
           overflow-x: auto;
+          max-width: 100%;
         }
         .admin-enq-table {
           width: 100%;
