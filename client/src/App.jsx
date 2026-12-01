@@ -5,6 +5,7 @@ import { LanguageProvider } from './context/LanguageContext';
 import { AuthProvider } from './context/AuthContext';
 import { WishlistProvider } from './context/WishlistContext';
 import { ToastProvider } from './context/ToastContext';
+import ScrollToTop from './components/layout/ScrollToTop';
 import AppRoutes from './routes/AppRoutes';
 
 import './styles/variables.css';
@@ -14,6 +15,7 @@ import './styles/responsive.css';
 function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <ThemeProvider>
         <LanguageProvider>
           <AuthProvider>
