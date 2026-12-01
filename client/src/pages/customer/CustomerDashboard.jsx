@@ -20,6 +20,7 @@ import {
   LogOut,
   Shield,
   Pencil,
+  Compass,
 } from 'lucide-react';
 
 const getTrackingStages = (isHindi) => [
@@ -180,15 +181,15 @@ const CustomerDashboard = () => {
               </div>
             </Link>
           ) : (
-            <Link to="/register?role=artisan" className="quick-tile card">
+            <Link to="/explore" className="quick-tile card">
               <div className="tile-icon artisan">
-                <Store size={20} />
+                <Compass size={20} />
               </div>
               <div className="tile-text">
                 <div className="tile-title-row">
-                  <span className="tile-title">{isHindi ? 'कारीगर बनें' : 'Become Artisan'}</span>
+                  <span className="tile-title">{isHindi ? 'शिल्प खोजें' : 'Explore Crafts'}</span>
                 </div>
-                <span className="tile-sub">{isHindi ? 'सीधे ग्राहकों को बेचें' : 'Sell heritage crafts'}</span>
+                <span className="tile-sub">{isHindi ? 'भारत के प्रामाणिक हस्तशिल्प' : 'Browse verified crafts'}</span>
               </div>
             </Link>
           )}

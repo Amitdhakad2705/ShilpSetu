@@ -53,15 +53,16 @@ export const AuthProvider = ({ children }) => {
     initAuth();
   }, []);
 
-  const login = async (email, password) => {
+  const login = async (email, password, demoRole = null) => {
     try {
-      const res = await api.post('/auth/login', { email, password });
+      const payload = demoRole ? { email, password, demoRole } : { email, password };
+      const res = await api.post('/auth/login', payload);
       if (res && res.success) {
         localStorage.setItem('shilpsetu_token', res.token);
         localStorage.setItem('shilpsetu_user', JSON.stringify(res.user));
         setUser(res.user);
 
-        // If artisan, fetch their profile
+        // If artisan, fetch their profile; otherwise clear any stale artisan state
         if (res.user.role === 'artisan') {
           try {
             const profileRes = await api.get('/artisans/me');
@@ -72,6 +73,9 @@ export const AuthProvider = ({ children }) => {
           } catch {
             // Artisan profile fallback
           }
+        } else {
+          setArtisanProfile(null);
+          localStorage.removeItem('shilpsetu_artisan');
         }
         return { success: true, user: res.user };
       }
@@ -126,6 +130,9 @@ export const AuthProvider = ({ children }) => {
     if (mockProfile) {
       setArtisanProfile(mockProfile);
       localStorage.setItem('shilpsetu_artisan', JSON.stringify(mockProfile));
+    } else {
+      setArtisanProfile(null);
+      localStorage.removeItem('shilpsetu_artisan');
     }
 
     return { success: true, user: mockUser };
@@ -186,6 +193,8 @@ export const AuthProvider = ({ children }) => {
 
     localStorage.setItem('shilpsetu_token', 'google_oauth_token_' + Date.now());
     localStorage.setItem('shilpsetu_user', JSON.stringify(googleUser));
+    localStorage.removeItem('shilpsetu_artisan');
+    setArtisanProfile(null);
     setUser(googleUser);
     return { success: true, user: googleUser };
   };

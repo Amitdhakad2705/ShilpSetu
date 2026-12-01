@@ -39,6 +39,7 @@ const Login = ({ initialTab = 'login' }) => {
   // Common State
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [demoRole, setDemoRole] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -63,7 +64,7 @@ const Login = ({ initialTab = 'login' }) => {
 
     setLoading(true);
     try {
-      const res = await login(email.trim(), password);
+      const res = await login(email.trim(), password, demoRole);
       if (res && res.success) {
         success(`Welcome back, ${res.user.name}!`);
 
@@ -140,6 +141,7 @@ const Login = ({ initialTab = 'login' }) => {
 
   // 1-Click Demo Fill for Customer, Artisan, and Admin
   const handleDemoFill = (role) => {
+    setDemoRole(role);
     if (role === 'customer') {
       setEmail('ananya.verma@gmail.com');
       setPassword('Artisan@12345');
@@ -299,7 +301,10 @@ const Login = ({ initialTab = 'login' }) => {
                         type="email"
                         placeholder="e.g. ananya.verma@gmail.com"
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          setDemoRole(null);
+                        }}
                         className="form-input icon-padded"
                         required
                       />

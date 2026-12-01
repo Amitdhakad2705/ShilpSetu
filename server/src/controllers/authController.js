@@ -68,7 +68,7 @@ export const register = async (req, res, next) => {
 // @access  Public
 export const login = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, demoRole } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({
@@ -100,6 +100,11 @@ export const login = async (req, res, next) => {
         success: false,
         message: `Your account is ${user.accountStatus}. Please contact support.`,
       });
+    }
+
+    // Keep the seeded Buyer demo account strictly as a pure customer when used from Buyer Quick Fill
+    if (demoRole === 'customer' && user.email === 'ananya.verma@gmail.com' && user.role !== 'customer') {
+      user.role = 'customer';
     }
 
     // Update last login timestamp
