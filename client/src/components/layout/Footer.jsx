@@ -227,6 +227,11 @@ const Footer = () => {
           border-top: 1px solid rgba(255, 255, 255, 0.08);
           padding: var(--space-4) 0;
         }
+        @media (max-width: 768px) {
+          .footer-bottom-bar {
+            padding-bottom: calc(var(--height-bottom-nav) + var(--safe-bottom) + var(--space-4));
+          }
+        }
         .footer-bottom-inner {
           display: flex;
           flex-direction: column;

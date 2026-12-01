@@ -1,21 +1,14 @@
 import React from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { Home, Compass, Heart, MessageSquare, User, Store, Shield } from 'lucide-react';
 import { useWishlist } from '../../context/WishlistContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 
 const MobileBottomNav = () => {
-  const location = useLocation();
   const { wishlistCount } = useWishlist();
   const { isAuthenticated, isArtisan, isAdmin } = useAuth();
   const { t } = useLanguage();
-
-  // On individual product details page, let the product sticky action bar (Price + Enquire + WhatsApp)
-  // have full clean visibility without any bottom nav icons colliding or overlapping.
-  if (location.pathname.startsWith('/products/')) {
-    return null;
-  }
 
   // Dynamic account destination & label based on role
   const accountPath = !isAuthenticated

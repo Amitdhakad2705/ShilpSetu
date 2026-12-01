@@ -340,7 +340,10 @@ const ProductDetails = () => {
               className={`btn btn-secondary action-icon-square ${isLiked ? 'liked' : ''}`}
               title={isHindi ? 'पसंदीदा में जोड़ें' : 'Add to Wishlist'}
             >
-              <Heart size={20} fill={isLiked ? 'var(--color-primary)' : 'none'} />
+              <Heart size={19} fill={isLiked ? 'var(--color-primary)' : 'none'} />
+              <span className="mobile-btn-label">
+                {isLiked ? (isHindi ? 'सहेजा गया' : 'Saved') : (isHindi ? 'पसंदीदा' : 'Wishlist')}
+              </span>
             </button>
 
             <button
@@ -349,7 +352,8 @@ const ProductDetails = () => {
               className="btn btn-secondary action-icon-square"
               title={isHindi ? 'शिल्प साझा करें' : 'Share Craft'}
             >
-              <Share2 size={20} />
+              <Share2 size={19} />
+              <span className="mobile-btn-label">{isHindi ? 'साझा करें' : 'Share'}</span>
             </button>
           </div>
 
@@ -396,34 +400,6 @@ const ProductDetails = () => {
               </div>
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Mobile Floating Sticky Action Bar (Real E-Commerce Style) */}
-      <div className="mobile-sticky-action-bar">
-        <div className="sticky-price-block">
-          <span className="sticky-price-label">{isHindi ? 'सीधा शिल्पकार मूल्य' : 'Direct Artisan Price'}</span>
-          <span className="sticky-price-val">₹{product.price.toLocaleString('en-IN')}</span>
-        </div>
-        <div className="sticky-actions-block">
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-whatsapp-sticky"
-            aria-label="WhatsApp Artisan"
-          >
-            <MessageCircle size={18} />
-            <span>{isHindi ? 'चैट' : 'Chat'}</span>
-          </a>
-          <button
-            type="button"
-            onClick={() => setIsEnquiryModalOpen(true)}
-            className="btn-enquire-sticky"
-          >
-            <Send size={15} />
-            <span>{isHindi ? 'पूछताछ' : 'Enquire'}</span>
-          </button>
         </div>
       </div>
 
@@ -812,8 +788,36 @@ const ProductDetails = () => {
           align-items: center;
           justify-content: center;
         }
+        .mobile-btn-label {
+          display: none;
+        }
         .action-icon-square.liked {
           color: var(--color-primary);
+        }
+        @media (max-width: 640px) {
+          .enquiry-actions-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+          }
+          .enquiry-actions-group .action-cta-btn {
+            width: 100%;
+            flex: unset;
+            padding: 12px 10px;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            justify-content: center;
+          }
+          .enquiry-actions-group .action-icon-square {
+            width: 100%;
+            height: 42px;
+            gap: 8px;
+            font-size: 0.84rem;
+            font-weight: 600;
+          }
+          .mobile-btn-label {
+            display: inline;
+          }
         }
         .section-label-heading {
           font-family: var(--font-heading);
@@ -950,84 +954,9 @@ const ProductDetails = () => {
           gap: var(--space-3);
           margin-top: var(--space-4);
         }
-        /* Mobile Sticky Action Bar */
-        .mobile-sticky-action-bar {
-          display: none;
-        }
         @media (max-width: 768px) {
-          .details-page-wrap {
-            padding-bottom: 95px !important;
-          }
-          .mobile-sticky-action-bar {
-            display: flex;
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background-color: var(--color-bg-card);
-            border-top: 1px solid var(--color-border);
-            padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 6px));
-            z-index: 999;
-            align-items: center;
-            justify-content: space-between;
-            box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.12);
-            transition: background-color var(--transition-normal);
-          }
-          .sticky-price-block {
-            display: flex;
-            flex-direction: column;
-          }
-          .sticky-price-label {
-            font-size: 0.65rem;
-            color: var(--color-text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-          }
-          .sticky-price-val {
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: var(--color-primary);
-            line-height: 1.1;
-          }
-          .sticky-actions-block {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-          }
-          .btn-whatsapp-sticky {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: #25D366;
-            color: #FFFFFF;
-            padding: 9px 13px;
-            border-radius: var(--radius-md);
-            font-size: 0.82rem;
-            font-weight: 600;
-            text-decoration: none;
-            box-shadow: 0 2px 6px rgba(37, 211, 102, 0.3);
-            transition: transform 0.2s;
-          }
-          .btn-whatsapp-sticky:active {
-            transform: scale(0.96);
-          }
-          .btn-enquire-sticky {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: var(--color-primary);
-            color: #FFFFFF;
-            border: none;
-            padding: 9px 16px;
-            border-radius: var(--radius-md);
-            font-size: 0.82rem;
-            font-weight: 600;
-            cursor: pointer;
-            box-shadow: 0 2px 6px rgba(140, 59, 36, 0.3);
-            transition: transform 0.2s;
-          }
-          .btn-enquire-sticky:active {
-            transform: scale(0.96);
+          .product-details-page {
+            padding-bottom: var(--space-6);
           }
         }
       `}</style>
