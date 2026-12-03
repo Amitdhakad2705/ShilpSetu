@@ -13,6 +13,7 @@ export const getProducts = async (req, res, next) => {
       maxPrice,
       customisable,
       availability,
+      featured,
       q,
       sort = 'newest',
       page = 1,
@@ -59,6 +60,11 @@ export const getProducts = async (req, res, next) => {
     // Availability filter
     if (availability && availability !== 'All') {
       query.availability = availability;
+    }
+
+    // Featured Spotlight filter
+    if (featured === 'true') {
+      query.isFeatured = true;
     }
 
     // Keyword search

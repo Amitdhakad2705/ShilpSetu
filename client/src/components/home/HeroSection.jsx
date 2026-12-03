@@ -14,6 +14,7 @@ import {
   Clock
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import api from '../../services/api';
 
 const SPOTLIGHT_CRAFTS = [
   {
@@ -140,31 +141,79 @@ const SPOTLIGHT_CRAFTS = [
 
 const HeroSection = () => {
   const { t, isHindi } = useLanguage();
+  const [spotlightSlides, setSpotlightSlides] = useState(SPOTLIGHT_CRAFTS);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [touchStartX, setTouchStartX] = useState(null);
+
+  // Merge admin-featured live products into spotlight carousel
+  useEffect(() => {
+    let mounted = true;
+    const loadFeatured = async () => {
+      try {
+        const res = await api.get('/products', { featured: 'true', limit: 6 });
+        if (mounted && res?.success && Array.isArray(res.products) && res.products.length > 0) {
+          const mapped = res.products.map((p) => {
+            const mrp = Math.round(p.price * 1.35);
+            return {
+              id: p._id,
+              titleEn: p.title,
+              titleHi: p.title,
+              categoryEn: p.category,
+              categoryHi: p.category,
+              regionEn: p.region || 'India',
+              regionHi: p.region || 'भारत',
+              artisanName: p.artisanId?.name || 'Master Artisan',
+              artisanRoleEn: 'Verified Master Artisan',
+              artisanRoleHi: 'सत्यापित मुख्य शिल्पकार',
+              price: p.price,
+              originalPrice: mrp,
+              savingEn: '26% Direct Saving',
+              savingHi: '26% सीधी बचत',
+              badgeEn: 'Admin Spotlight',
+              badgeHi: 'विशेष स्पॉटलाइट',
+              rating: 4.9,
+              reviewsCount: 38,
+              image: p.images?.[0]?.url || p.images?.[0] || '/images/crafts/photo-1651388318722-adde69b08475.avif',
+              materialEn: p.materials?.slice(0, 2).join(' • ') || 'Authentic Handmade',
+              materialHi: p.materials?.slice(0, 2).join(' • ') || 'प्रामाणिक हस्तनिर्मित',
+              giTag: true,
+            };
+          });
+          setSpotlightSlides([...mapped, ...SPOTLIGHT_CRAFTS].slice(0, 6));
+          setCurrentSlide(0);
+        }
+      } catch {
+        // Retain static spotlight showcase if offline
+      }
+    };
+    loadFeatured();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // 5.5s auto-rotation timer
   useEffect(() => {
     if (isPaused) return;
 
     const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % SPOTLIGHT_CRAFTS.length);
+      setCurrentSlide((prev) => (prev + 1) % spotlightSlides.length);
     }, 5500);
 
     return () => clearInterval(timer);
-  }, [isPaused]);
+  }, [isPaused, spotlightSlides.length]);
 
   const handlePrev = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    setCurrentSlide((prev) => (prev === 0 ? SPOTLIGHT_CRAFTS.length - 1 : prev - 1));
+    setCurrentSlide((prev) => (prev === 0 ? spotlightSlides.length - 1 : prev - 1));
   };
 
   const handleNext = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    setCurrentSlide((prev) => (prev + 1) % SPOTLIGHT_CRAFTS.length);
+    setCurrentSlide((prev) => (prev + 1) % spotlightSlides.length);
   };
 
   const handleTouchStart = (e) => {
@@ -180,16 +229,16 @@ const HeroSection = () => {
     if (Math.abs(diff) > 40) {
       if (diff > 0) {
         // Swiped left -> next
-        setCurrentSlide((prev) => (prev + 1) % SPOTLIGHT_CRAFTS.length);
+        setCurrentSlide((prev) => (prev + 1) % spotlightSlides.length);
       } else {
         // Swiped right -> prev
-        setCurrentSlide((prev) => (prev === 0 ? SPOTLIGHT_CRAFTS.length - 1 : prev - 1));
+        setCurrentSlide((prev) => (prev === 0 ? spotlightSlides.length - 1 : prev - 1));
       }
     }
     setTouchStartX(null);
   };
 
-  const currentCraft = SPOTLIGHT_CRAFTS[currentSlide];
+  const currentCraft = spotlightSlides[currentSlide] || SPOTLIGHT_CRAFTS[0];
 
   return (
     <section className="hero-section">
@@ -376,7 +425,7 @@ const HeroSection = () => {
 
           {/* Slide Indicator Dots */}
           <div className="spotlight-dots-bar">
-            {SPOTLIGHT_CRAFTS.map((craft, idx) => (
+            {spotlightSlides.map((craft, idx) => (
               <button
                 key={craft.id}
                 type="button"

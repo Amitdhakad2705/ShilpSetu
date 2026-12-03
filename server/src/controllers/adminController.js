@@ -9,6 +9,17 @@ import Category from '../models/Category.js';
 // @access  Private (Admin)
 export const getDashboardStats = async (req, res, next) => {
   try {
+    const { range = 'all' } = req.query;
+    let dateFilter = {};
+    if (range === 'today') {
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+      dateFilter = { createdAt: { $gte: startOfDay } };
+    } else if (range === '7d') {
+      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      dateFilter = { createdAt: { $gte: sevenDaysAgo } };
+    }
+
     const [
       totalUsers,
       totalCustomers,
@@ -26,30 +37,32 @@ export const getDashboardStats = async (req, res, next) => {
       categoryCounts,
       enquiryStatusCounts,
     ] = await Promise.all([
-      User.countDocuments(),
-      User.countDocuments({ role: 'customer' }),
-      User.countDocuments({ role: 'artisan' }),
-      Product.countDocuments(),
-      Product.countDocuments({ moderationStatus: 'pending' }),
-      Product.countDocuments({ moderationStatus: 'approved' }),
-      Product.countDocuments({ moderationStatus: 'rejected' }),
-      ArtisanProfile.countDocuments({ verificationStatus: 'pending' }),
-      ArtisanProfile.countDocuments({ verificationStatus: 'approved' }),
-      Enquiry.countDocuments(),
-      Enquiry.countDocuments({ status: 'new' }),
-      Product.find().sort({ createdAt: -1 }).limit(5).populate('artisanId', 'name email'),
-      Enquiry.find()
+      User.countDocuments(dateFilter),
+      User.countDocuments({ role: 'customer', ...dateFilter }),
+      User.countDocuments({ role: 'artisan', ...dateFilter }),
+      Product.countDocuments(dateFilter),
+      Product.countDocuments({ moderationStatus: 'pending', ...dateFilter }),
+      Product.countDocuments({ moderationStatus: 'approved', ...dateFilter }),
+      Product.countDocuments({ moderationStatus: 'rejected', ...dateFilter }),
+      ArtisanProfile.countDocuments({ verificationStatus: 'pending', ...dateFilter }),
+      ArtisanProfile.countDocuments({ verificationStatus: 'approved', ...dateFilter }),
+      Enquiry.countDocuments(dateFilter),
+      Enquiry.countDocuments({ status: 'new', ...dateFilter }),
+      Product.find(dateFilter).sort({ createdAt: -1 }).limit(8).populate('artisanId', 'name email'),
+      Enquiry.find(dateFilter)
         .sort({ createdAt: -1 })
-        .limit(5)
+        .limit(8)
         .populate('customerId', 'name')
         .populate('artisanId', 'name')
         .populate('productId', 'title'),
       Product.aggregate([
+        ...(Object.keys(dateFilter).length ? [{ $match: dateFilter }] : []),
         { $group: { _id: '$category', count: { $sum: 1 } } },
         { $sort: { count: -1 } },
         { $limit: 7 },
       ]),
       Enquiry.aggregate([
+        ...(Object.keys(dateFilter).length ? [{ $match: dateFilter }] : []),
         { $group: { _id: '$status', count: { $sum: 1 } } },
       ]),
     ]);
@@ -287,6 +300,356 @@ export const getAllEnquiries = async (req, res, next) => {
       success: true,
       count: enquiries.length,
       enquiries,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get single user activity (profile, artisan studio, products, enquiries)
+// @route   GET /api/v1/admin/users/:id/activity
+// @access  Private (Admin)
+export const getUserActivity = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.params.id).select('-passwordHash');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+
+    const [artisanProfile, products, enquiriesSent, enquiriesReceived] = await Promise.all([
+      ArtisanProfile.findOne({ userId: user._id }),
+      Product.find({ artisanId: user._id }).sort({ createdAt: -1 }).limit(10),
+      Enquiry.find({ customerId: user._id })
+        .populate('artisanId', 'name')
+        .populate('productId', 'title')
+        .sort({ createdAt: -1 })
+        .limit(10),
+      Enquiry.find({ artisanId: user._id })
+        .populate('customerId', 'name')
+        .populate('productId', 'title')
+        .sort({ createdAt: -1 })
+        .limit(10),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      user,
+      artisanProfile,
+      products,
+      enquiriesSent,
+      enquiriesReceived,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Update user role (customer <-> artisan)
+// @route   PATCH /api/v1/admin/users/:id/role
+// @access  Private (Admin)
+export const updateUserRole = async (req, res, next) => {
+  try {
+    const { role } = req.body;
+    if (!['customer', 'artisan'].includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Role must be customer or artisan.',
+      });
+    }
+
+    if (req.user._id.toString() === req.params.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'You cannot modify your own administrator role.',
+      });
+    }
+
+    const target = await User.findById(req.params.id).select('-passwordHash');
+    if (!target) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+    if (target.role === 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Administrator roles cannot be modified here.',
+      });
+    }
+
+    target.role = role;
+    await target.save({ validateBeforeSave: false });
+
+    if (role === 'artisan') {
+      const existingProfile = await ArtisanProfile.findOne({ userId: target._id });
+      if (!existingProfile) {
+        await ArtisanProfile.create({
+          userId: target._id,
+          displayName: target.name,
+          bio: 'Traditional Indian artisan onboarded via ShilpSetu.',
+          craftTypes: ['Handicrafts'],
+          location: { city: 'Jaipur', state: 'Rajasthan' },
+          experienceYears: 5,
+          verificationStatus: 'approved',
+        });
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: `User role updated to ${role}.`,
+      user: target,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Delete a user and associated studio/products/enquiries
+// @route   DELETE /api/v1/admin/users/:id
+// @access  Private (Admin)
+export const deleteUser = async (req, res, next) => {
+  try {
+    if (req.user._id.toString() === req.params.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'You cannot delete your own administrator account.',
+      });
+    }
+
+    const user = await User.findById(req.params.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+    if (user.role === 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Administrator accounts cannot be deleted.',
+      });
+    }
+
+    await Promise.all([
+      ArtisanProfile.deleteOne({ userId: user._id }),
+      Product.deleteMany({ artisanId: user._id }),
+      Enquiry.deleteMany({ $or: [{ customerId: user._id }, { artisanId: user._id }] }),
+      User.findByIdAndDelete(user._id),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: `User '${user.name}' and associated records deleted.`,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get all products by moderation status for Admin
+// @route   GET /api/v1/admin/products
+// @access  Private (Admin)
+export const getAdminProducts = async (req, res, next) => {
+  try {
+    const { status } = req.query;
+    const query = {};
+    if (status && status !== 'All') {
+      query.moderationStatus = status;
+    }
+
+    const products = await Product.find(query)
+      .populate('artisanId', 'name email phone avatar')
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      count: products.length,
+      products,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get all artisan profiles by verification status for Admin
+// @route   GET /api/v1/admin/artisans
+// @access  Private (Admin)
+export const getAllArtisans = async (req, res, next) => {
+  try {
+    const { status } = req.query;
+    const query = {};
+    if (status && status !== 'All') {
+      query.verificationStatus = status;
+    }
+
+    const artisans = await ArtisanProfile.find(query)
+      .populate('userId', 'name email phone avatar accountStatus createdAt')
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      count: artisans.length,
+      artisans,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Delete an enquiry from platform monitoring
+// @route   DELETE /api/v1/admin/enquiries/:id
+// @access  Private (Admin)
+export const deleteAdminEnquiry = async (req, res, next) => {
+  try {
+    const enquiry = await Enquiry.findByIdAndDelete(req.params.id);
+    if (!enquiry) {
+      return res.status(404).json({ success: false, message: 'Enquiry not found.' });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Enquiry deleted successfully.',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Toggle featured Hero Spotlight status on an approved product
+// @route   PATCH /api/v1/admin/products/:id/feature
+// @access  Private (Admin)
+export const toggleProductFeatured = async (req, res, next) => {
+  try {
+    const product = await Product.findById(req.params.id);
+    if (!product) {
+      return res.status(404).json({ success: false, message: 'Product not found.' });
+    }
+
+    const nextFeatured =
+      req.body.isFeatured !== undefined ? Boolean(req.body.isFeatured) : !product.isFeatured;
+    product.isFeatured = nextFeatured;
+    await product.save();
+
+    return res.status(200).json({
+      success: true,
+      message: nextFeatured
+        ? 'Craft featured on Home Spotlight!'
+        : 'Craft removed from Home Spotlight.',
+      product,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get all craft categories (Admin)
+// @route   GET /api/v1/admin/categories
+// @access  Private (Admin)
+export const getCategories = async (req, res, next) => {
+  try {
+    const categories = await Category.find().sort({ name: 1 });
+    return res.status(200).json({
+      success: true,
+      count: categories.length,
+      categories,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Create a craft category
+// @route   POST /api/v1/admin/categories
+// @access  Private (Admin)
+export const createCategory = async (req, res, next) => {
+  try {
+    const { name, description, originState = '', giTagProtected = false, image = '' } = req.body;
+    if (!name || !name.trim() || !description || !description.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Category name and description are required.',
+      });
+    }
+
+    const slug = name
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+
+    const existing = await Category.findOne({ $or: [{ name: name.trim() }, { slug }] });
+    if (existing) {
+      return res.status(409).json({
+        success: false,
+        message: 'A category with this name already exists.',
+      });
+    }
+
+    const category = await Category.create({
+      name: name.trim(),
+      slug,
+      description: description.trim(),
+      originState: originState.trim(),
+      giTagProtected: Boolean(giTagProtected),
+      image: image.trim(),
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: 'Category created successfully.',
+      category,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Update a craft category (name, origin, GI-Tag, active status)
+// @route   PATCH /api/v1/admin/categories/:id
+// @access  Private (Admin)
+export const updateCategory = async (req, res, next) => {
+  try {
+    const { name, description, originState, giTagProtected, isActive, image } = req.body;
+    const category = await Category.findById(req.params.id);
+    if (!category) {
+      return res.status(404).json({ success: false, message: 'Category not found.' });
+    }
+
+    if (name && name.trim()) {
+      category.name = name.trim();
+      category.slug = name
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+    }
+    if (description !== undefined) category.description = description.trim();
+    if (originState !== undefined) category.originState = originState.trim();
+    if (giTagProtected !== undefined) category.giTagProtected = Boolean(giTagProtected);
+    if (isActive !== undefined) category.isActive = Boolean(isActive);
+    if (image !== undefined) category.image = image.trim();
+
+    await category.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Category updated successfully.',
+      category,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Delete a craft category
+// @route   DELETE /api/v1/admin/categories/:id
+// @access  Private (Admin)
+export const deleteCategory = async (req, res, next) => {
+  try {
+    const category = await Category.findByIdAndDelete(req.params.id);
+    if (!category) {
+      return res.status(404).json({ success: false, message: 'Category not found.' });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Category deleted successfully.',
     });
   } catch (error) {
     next(error);

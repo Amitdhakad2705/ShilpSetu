@@ -80,6 +80,11 @@ const productSchema = new mongoose.Schema(
       default: 'pending',
       index: true,
     },
+    isFeatured: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
     moderationFeedback: {
       type: String,
       default: '',

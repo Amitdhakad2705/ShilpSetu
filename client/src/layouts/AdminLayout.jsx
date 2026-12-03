@@ -12,6 +12,7 @@ import {
   Menu,
   X,
   Compass,
+  Tag,
 } from 'lucide-react';
 
 const AdminLayout = () => {
@@ -110,6 +111,15 @@ const AdminLayout = () => {
               >
                 <MessageSquare size={18} />
                 <span>Platform Enquiries</span>
+              </NavLink>
+
+              <NavLink
+                to="/admin/categories"
+                className={({ isActive }) => `admin-nav-item ${isActive ? 'active' : ''}`}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <Tag size={18} />
+                <span>Heritage Categories</span>
               </NavLink>
 
               <div className="admin-nav-divider" />

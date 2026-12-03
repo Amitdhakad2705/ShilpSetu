@@ -16,6 +16,8 @@ import {
   Store,
   User,
   RefreshCw,
+  Search,
+  Calendar,
 } from 'lucide-react';
 
 const FALLBACK_CATEGORY_DIST = [
@@ -79,24 +81,28 @@ const AdminDashboard = () => {
   const [enquiryBreakdown, setEnquiryBreakdown] = useState(FALLBACK_ENQUIRY_BREAKDOWN);
   const [recentProducts, setRecentProducts] = useState(INITIAL_PRODUCTS.slice(0, 4));
   const [recentEnquiries, setRecentEnquiries] = useState(FALLBACK_RECENT_ENQUIRIES);
+  const [dateRange, setDateRange] = useState('all');
+  const [activitySearch, setActivitySearch] = useState('');
   const [loading, setLoading] = useState(true);
 
-  const fetchDashboardAnalytics = async () => {
+  const fetchDashboardAnalytics = async (rangeVal = dateRange) => {
     setLoading(true);
     try {
-      const res = await api.get('/admin/dashboard');
+      const res = await api.get('/admin/dashboard', { range: rangeVal });
       if (res && res.success) {
         if (res.stats) setStats(res.stats);
         if (res.analytics?.categoryDistribution?.length > 0) {
           setCategoryDistribution(res.analytics.categoryDistribution);
+        } else if (rangeVal !== 'all') {
+          setCategoryDistribution([]);
         }
-        if (res.analytics?.enquiryBreakdown && Object.keys(res.analytics.enquiryBreakdown).length > 0) {
+        if (res.analytics?.enquiryBreakdown) {
           setEnquiryBreakdown(res.analytics.enquiryBreakdown);
         }
-        if (res.recentActivity?.recentProducts?.length > 0) {
+        if (res.recentActivity?.recentProducts) {
           setRecentProducts(res.recentActivity.recentProducts);
         }
-        if (res.recentActivity?.recentEnquiries?.length > 0) {
+        if (res.recentActivity?.recentEnquiries) {
           setRecentEnquiries(res.recentActivity.recentEnquiries);
         }
       }
@@ -108,8 +114,28 @@ const AdminDashboard = () => {
   };
 
   useEffect(() => {
-    fetchDashboardAnalytics();
-  }, []);
+    fetchDashboardAnalytics(dateRange);
+  }, [dateRange]);
+
+  const filteredRecentProducts = recentProducts.filter((prod) => {
+    if (!activitySearch.trim()) return true;
+    const q = activitySearch.toLowerCase().trim();
+    return (
+      prod.title?.toLowerCase().includes(q) ||
+      prod.artisanId?.name?.toLowerCase().includes(q) ||
+      prod.category?.toLowerCase().includes(q)
+    );
+  });
+
+  const filteredRecentEnquiries = recentEnquiries.filter((enq) => {
+    if (!activitySearch.trim()) return true;
+    const q = activitySearch.toLowerCase().trim();
+    return (
+      enq.productId?.title?.toLowerCase().includes(q) ||
+      enq.customerId?.name?.toLowerCase().includes(q) ||
+      enq.artisanId?.name?.toLowerCase().includes(q)
+    );
+  });
 
   const totalProductsCount =
     stats.products.total ||
@@ -145,15 +171,34 @@ const AdminDashboard = () => {
             Monitor traditional artisan onboarding, craft authenticity, category trends, and customer enquiry traffic.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={fetchDashboardAnalytics}
-          disabled={loading}
-          className="btn btn-secondary btn-sm admin-refresh-btn"
-        >
-          <RefreshCw size={14} className={loading ? 'spin-icon' : ''} />
-          <span>{loading ? 'Refreshing...' : 'Refresh Data'}</span>
-        </button>
+        <div className="admin-top-controls">
+          <div className="date-range-pills" role="group" aria-label="Date range filter">
+            <Calendar size={14} color="var(--color-primary)" />
+            {[
+              { id: 'today', label: 'Today' },
+              { id: '7d', label: 'Last 7 Days' },
+              { id: 'all', label: 'All Time' },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setDateRange(opt.id)}
+                className={`range-pill-btn ${dateRange === opt.id ? 'active' : ''}`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => fetchDashboardAnalytics(dateRange)}
+            disabled={loading}
+            className="btn btn-secondary btn-sm admin-refresh-btn"
+          >
+            <RefreshCw size={14} className={loading ? 'spin-icon' : ''} />
+            <span>{loading ? 'Refreshing...' : 'Refresh Data'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Analytics KPI Grid */}
@@ -307,7 +352,18 @@ const AdminDashboard = () => {
         </section>
       </div>
 
-      {/* STEP 1: Live Recent Activity Feed */}
+      {/* STEP 1: Live Recent Activity Feed + Quick Search */}
+      <div className="activity-search-bar card">
+        <Search size={16} color="var(--color-text-muted)" />
+        <input
+          type="text"
+          value={activitySearch}
+          onChange={(e) => setActivitySearch(e.target.value)}
+          placeholder="Quick filter recent crafts or enquiries by name, artisan, or buyer..."
+          className="activity-quick-input"
+        />
+      </div>
+
       <div className="admin-activity-grid">
         {/* Recently Submitted Crafts */}
         <section className="admin-panel-card card">
@@ -325,32 +381,41 @@ const AdminDashboard = () => {
           </div>
 
           <div className="activity-feed-list">
-            {recentProducts.slice(0, 5).map((prod) => {
-              const id = prod._id || prod.id;
-              const imgUrl = prod.images?.[0]?.url || prod.images?.[0] || '/logo.svg';
-              const status = (prod.moderationStatus || 'approved').toLowerCase();
+            {filteredRecentProducts.length > 0 ? (
+              filteredRecentProducts.slice(0, 5).map((prod) => {
+                const id = prod._id || prod.id;
+                const imgUrl = prod.images?.[0]?.url || prod.images?.[0] || '/logo.svg';
+                const status = (prod.moderationStatus || 'approved').toLowerCase();
 
-              return (
-                <div key={id} className="activity-feed-row">
-                  <img src={imgUrl} alt={prod.title} className="feed-thumb" />
-                  <div className="feed-info">
-                    <h4 className="feed-item-title">{prod.title}</h4>
-                    <div className="feed-meta-line">
-                      <span>{prod.artisanId?.name || 'Master Artisan'}</span>
-                      <span>•</span>
-                      <strong>₹{Number(prod.price || 0).toLocaleString('en-IN')}</strong>
+                return (
+                  <div key={id} className="activity-feed-row">
+                    <img src={imgUrl} alt={prod.title} className="feed-thumb" />
+                    <div className="feed-info">
+                      <h4 className="feed-item-title">{prod.title}</h4>
+                      <div className="feed-meta-line">
+                        <span>{prod.artisanId?.name || 'Master Artisan'}</span>
+                        <span>•</span>
+                        <strong>₹{Number(prod.price || 0).toLocaleString('en-IN')}</strong>
+                      </div>
+                    </div>
+                    <div className="feed-right-col">
+                      <span
+                        className={`badge badge-${
+                          status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : 'pending'
+                        } feed-badge`}
+                      >
+                        {status.toUpperCase()}
+                      </span>
+                      <Link to="/admin/moderation" className="feed-review-btn">
+                        Review →
+                      </Link>
                     </div>
                   </div>
-                  <span
-                    className={`badge badge-${
-                      status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : 'pending'
-                    } feed-badge`}
-                  >
-                    {status.toUpperCase()}
-                  </span>
-                </div>
-              );
-            })}
+                );
+              })
+            ) : (
+              <p className="panel-sub">No recent crafts match this filter.</p>
+            )}
           </div>
         </section>
 
@@ -370,34 +435,38 @@ const AdminDashboard = () => {
           </div>
 
           <div className="activity-feed-list">
-            {recentEnquiries.slice(0, 5).map((enq) => {
-              const subject = enq.productId?.title || (enq.type === 'custom_order' ? 'Custom Craft Commission' : 'Product Enquiry');
-              const status = (enq.status || 'new').toLowerCase();
+            {filteredRecentEnquiries.length > 0 ? (
+              filteredRecentEnquiries.slice(0, 5).map((enq) => {
+                const subject = enq.productId?.title || (enq.type === 'custom_order' ? 'Custom Craft Commission' : 'Product Enquiry');
+                const status = (enq.status || 'new').toLowerCase();
 
-              return (
-                <div key={enq._id} className="activity-feed-row enquiry-row">
-                  <div className="feed-info">
-                    <h4 className="feed-item-title">{subject}</h4>
-                    <div className="feed-meta-line">
-                      <span className="inline-person"><User size={12} /> {enq.customerId?.name || 'Customer'}</span>
-                      <span>→</span>
-                      <span className="inline-person"><Store size={12} /> {enq.artisanId?.name || 'Artisan'}</span>
+                return (
+                  <div key={enq._id} className="activity-feed-row enquiry-row">
+                    <div className="feed-info">
+                      <h4 className="feed-item-title">{subject}</h4>
+                      <div className="feed-meta-line">
+                        <span className="inline-person"><User size={12} /> {enq.customerId?.name || 'Customer'}</span>
+                        <span>→</span>
+                        <span className="inline-person"><Store size={12} /> {enq.artisanId?.name || 'Artisan'}</span>
+                      </div>
+                      <div className="feed-meta-sub">
+                        <span className="inline-person"><Clock size={11} /> {new Date(enq.createdAt).toLocaleDateString()}</span>
+                        {enq.budget && <span>• Budget: ₹{Number(enq.budget).toLocaleString('en-IN')}</span>}
+                      </div>
                     </div>
-                    <div className="feed-meta-sub">
-                      <span className="inline-person"><Clock size={11} /> {new Date(enq.createdAt).toLocaleDateString()}</span>
-                      {enq.budget && <span>• Budget: ₹{Number(enq.budget).toLocaleString('en-IN')}</span>}
-                    </div>
+                    <span
+                      className={`badge badge-${
+                        status === 'accepted' || status === 'completed' ? 'approved' : status === 'new' ? 'pending' : 'gold'
+                      } feed-badge`}
+                    >
+                      {status.replace('_', ' ').toUpperCase()}
+                    </span>
                   </div>
-                  <span
-                    className={`badge badge-${
-                      status === 'accepted' || status === 'completed' ? 'approved' : status === 'new' ? 'pending' : 'gold'
-                    } feed-badge`}
-                  >
-                    {status.replace('_', ' ').toUpperCase()}
-                  </span>
-                </div>
-              );
-            })}
+                );
+              })
+            ) : (
+              <p className="panel-sub">No recent enquiries match this filter.</p>
+            )}
           </div>
         </section>
       </div>
@@ -422,6 +491,65 @@ const AdminDashboard = () => {
           align-items: center;
           gap: 6px;
           flex-shrink: 0;
+        }
+        .admin-top-controls {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+        .date-range-pills {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background-color: var(--color-bg-card);
+          border: 1px solid var(--color-border);
+          border-radius: var(--radius-full);
+          padding: 4px 6px 4px 10px;
+        }
+        .range-pill-btn {
+          border: none;
+          background: transparent;
+          color: var(--color-text-muted);
+          font-size: 0.74rem;
+          font-weight: 600;
+          padding: 4px 10px;
+          border-radius: var(--radius-full);
+          cursor: pointer;
+        }
+        .range-pill-btn.active {
+          background-color: var(--color-primary);
+          color: #FFFFFF;
+        }
+        .activity-search-bar {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          background-color: var(--color-bg-card);
+          border: 1px solid var(--color-border);
+          border-radius: var(--radius-lg);
+          padding: 10px 14px;
+        }
+        .activity-quick-input {
+          border: none;
+          background: transparent;
+          outline: none;
+          width: 100%;
+          font-size: 0.86rem;
+          color: var(--color-text-main);
+        }
+        .feed-right-col {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 4px;
+          flex-shrink: 0;
+        }
+        .feed-review-btn {
+          font-size: 0.72rem;
+          font-weight: 700;
+          color: var(--color-primary);
+          text-decoration: none;
         }
         .spin-icon {
           animation: spin 0.9s linear infinite;

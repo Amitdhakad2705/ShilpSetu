@@ -1,10 +1,20 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
-import { CheckSquare, CheckCircle2, XCircle, Clock, MapPin, ExternalLink, Sparkles } from 'lucide-react';
+import { INITIAL_PRODUCTS } from '../../data/mockData';
+import {
+  CheckCircle2,
+  XCircle,
+  MapPin,
+  ExternalLink,
+  Trash2,
+  RotateCcw,
+  Star,
+} from 'lucide-react';
 
 const ProductModeration = () => {
-  const { success, error, info } = useToast();
+  const { success, error } = useToast();
   const [products, setProducts] = useState([]);
   const [activeTab, setActiveTab] = useState('pending');
   const [loading, setLoading] = useState(true);
@@ -20,20 +30,11 @@ const ProductModeration = () => {
   const fetchProducts = async () => {
     setLoading(true);
     try {
-      if (activeTab === 'pending') {
-        const res = await api.get('/admin/products/pending');
-        if (res && res.success) {
-          setProducts(res.products || []);
-        } else {
-          loadFallback();
-        }
+      const res = await api.get('/admin/products', { status: activeTab });
+      if (res && res.success) {
+        setProducts(res.products || []);
       } else {
-        const res = await api.get('/products', { status: activeTab, limit: 20 });
-        if (res && res.success) {
-          setProducts(res.products || []);
-        } else {
-          loadFallback();
-        }
+        loadFallback();
       }
     } catch {
       loadFallback();
@@ -43,12 +44,12 @@ const ProductModeration = () => {
   };
 
   const loadFallback = () => {
-    // Check locally created products or mock pending crafts
     const local = JSON.parse(localStorage.getItem('shilpsetu_demo_added_products') || '[]');
     if (activeTab === 'pending') {
+      const localPending = local.filter((p) => (p.moderationStatus || 'pending') === 'pending');
       setProducts(
-        local.length > 0
-          ? local
+        localPending.length > 0
+          ? localPending
           : [
               {
                 _id: 'pending_craft_1',
@@ -65,34 +66,82 @@ const ProductModeration = () => {
               },
             ]
       );
+    } else if (activeTab === 'approved') {
+      setProducts(INITIAL_PRODUCTS);
     } else {
-      setProducts([]);
+      setProducts(local.filter((p) => p.moderationStatus === 'rejected'));
     }
   };
 
   const handleModerate = async (productId, status, rejectionFeedback = '') => {
     try {
-      await api.patch(`/admin/products/${productId}/moderate`, {
+      const res = await api.patch(`/admin/products/${productId}/moderate`, {
         status,
         feedback: rejectionFeedback,
       });
+      if (!res?.success) throw new Error(res?.message || 'Moderation failed');
 
       success(`Product marked as ${status.toUpperCase()}!`);
-      setProducts((prev) => prev.filter((p) => p._id !== productId));
+      setProducts((prev) => prev.filter((p) => (p._id || p.id) !== productId));
       setRejectingId(null);
       setFeedback('');
-    } catch {
-      // Offline fallback
-      setProducts((prev) => prev.filter((p) => p._id !== productId));
+    } catch (err) {
+      if (err?.status && err.status >= 400 && err.status < 500) {
+        error(err.message || 'Could not update product status.');
+        return;
+      }
+      setProducts((prev) => prev.filter((p) => (p._id || p.id) !== productId));
       const local = JSON.parse(localStorage.getItem('shilpsetu_demo_added_products') || '[]');
       const updated = local.map((p) =>
-        p._id === productId ? { ...p, moderationStatus: status, moderationFeedback: rejectionFeedback } : p
+        (p._id || p.id) === productId ? { ...p, moderationStatus: status, moderationFeedback: rejectionFeedback } : p
       );
       localStorage.setItem('shilpsetu_demo_added_products', JSON.stringify(updated));
 
-      success(`Product ${status === 'approved' ? 'approved and published to catalogue' : 'rejected'}.`);
+      success(`Product ${status === 'approved' ? 'approved and published' : 'updated'}.`);
       setRejectingId(null);
       setFeedback('');
+    }
+  };
+
+  const handleDeleteProduct = async (prod) => {
+    const id = prod._id || prod.id;
+    if (!window.confirm(`Permanently delete '${prod.title}' from the marketplace?`)) {
+      return;
+    }
+    try {
+      const res = await api.delete(`/products/${id}`);
+      if (!res?.success) throw new Error(res?.message || 'Delete failed');
+      success('Product deleted permanently.');
+      setProducts((prev) => prev.filter((p) => (p._id || p.id) !== id));
+    } catch (err) {
+      if (err?.status && err.status >= 400 && err.status < 500) {
+        error(err.message || 'Could not delete product.');
+        return;
+      }
+      setProducts((prev) => prev.filter((p) => (p._id || p.id) !== id));
+      success('Product removed.');
+    }
+  };
+
+  const handleToggleFeatured = async (prod) => {
+    const id = prod._id || prod.id;
+    const nextFeatured = !prod.isFeatured;
+    try {
+      const res = await api.patch(`/admin/products/${id}/feature`, { isFeatured: nextFeatured });
+      if (!res?.success) throw new Error(res?.message || 'Update failed');
+      setProducts((prev) =>
+        prev.map((p) => ((p._id || p.id) === id ? { ...p, isFeatured: nextFeatured } : p))
+      );
+      success(nextFeatured ? 'Featured on Home Hero Spotlight!' : 'Removed from Home Spotlight.');
+    } catch (err) {
+      if (err?.status && err.status >= 400 && err.status < 500) {
+        error(err.message || 'Could not toggle spotlight status.');
+        return;
+      }
+      setProducts((prev) =>
+        prev.map((p) => ((p._id || p.id) === id ? { ...p, isFeatured: nextFeatured } : p))
+      );
+      success(nextFeatured ? 'Featured on Home Spotlight!' : 'Removed from Home Spotlight.');
     }
   };
 
@@ -102,25 +151,25 @@ const ProductModeration = () => {
         <div>
           <h1 className="admin-page-title">Handcraft Product Moderation</h1>
           <p className="admin-page-sub">
-            Review submitted crafts to verify cultural pedigree, natural materials, and fair pricing.
+            Approve new crafts, manage live approved listings, or review rejected items.
           </p>
         </div>
 
         <div className="moderation-tabs">
-          <button
-            type="button"
-            onClick={() => setActiveTab('pending')}
-            className={`mod-tab-btn ${activeTab === 'pending' ? 'active' : ''}`}
-          >
-            Pending Review ({products.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('approved')}
-            className={`mod-tab-btn ${activeTab === 'approved' ? 'active' : ''}`}
-          >
-            Approved Archive
-          </button>
+          {[
+            { id: 'pending', label: 'Pending Review' },
+            { id: 'approved', label: 'Approved Live' },
+            { id: 'rejected', label: 'Rejected' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`mod-tab-btn ${activeTab === tab.id ? 'active' : ''}`}
+            >
+              {tab.label} {activeTab === tab.id ? `(${products.length})` : ''}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -132,11 +181,12 @@ const ProductModeration = () => {
       ) : products.length > 0 ? (
         <div className="moderation-queue-list">
           {products.map((prod) => {
+            const id = prod._id || prod.id;
             const imgUrl = prod.images?.[0]?.url || prod.images?.[0] || '/logo.svg';
             const artisanName = prod.artisanId?.name || prod.artisanId?.displayName || 'Artisan Workshop';
 
             return (
-              <div key={prod._id} className="moderation-item-card card">
+              <div key={id} className="moderation-item-card card">
                 <div className="mod-card-layout">
                   <div className="mod-thumb-box">
                     <img src={imgUrl} alt={prod.title} className="mod-thumb-img" />
@@ -146,7 +196,7 @@ const ProductModeration = () => {
                   <div className="mod-content-col">
                     <div className="mod-title-row">
                       <h3 className="mod-craft-title">{prod.title}</h3>
-                      <span className="mod-price-tag">₹{prod.price.toLocaleString('en-IN')}</span>
+                      <span className="mod-price-tag">₹{Number(prod.price || 0).toLocaleString('en-IN')}</span>
                     </div>
 
                     <div className="mod-artisan-origin-line">
@@ -169,29 +219,91 @@ const ProductModeration = () => {
                       </div>
                     )}
 
+                    {activeTab === 'rejected' && prod.moderationFeedback && (
+                      <p className="rejected-feedback-note">
+                        <strong>Rejection Feedback:</strong> {prod.moderationFeedback}
+                      </p>
+                    )}
+
                     {/* Action buttons */}
                     <div className="mod-action-buttons">
-                      <button
-                        type="button"
-                        onClick={() => handleModerate(prod._id, 'approved')}
-                        className="btn btn-primary btn-sm approve-btn"
-                      >
-                        <CheckCircle2 size={16} /> Approve & Publish to Marketplace
-                      </button>
+                      {activeTab === 'pending' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleModerate(id, 'approved')}
+                            className="btn btn-primary btn-sm approve-btn"
+                          >
+                            <CheckCircle2 size={16} /> Approve &amp; Publish
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRejectingId(id);
+                              setFeedback('');
+                            }}
+                            className="btn btn-secondary btn-sm reject-btn"
+                          >
+                            <XCircle size={16} /> Reject with Feedback
+                          </button>
+                        </>
+                      )}
+
+                      {activeTab === 'approved' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleFeatured(prod)}
+                            className={`btn btn-sm ${prod.isFeatured ? 'btn-primary' : 'btn-outline'}`}
+                            title="Show this craft in Home Hero Spotlight"
+                          >
+                            <Star size={15} fill={prod.isFeatured ? '#FFFFFF' : 'none'} />
+                            {prod.isFeatured ? 'Featured on Home' : 'Feature on Home'}
+                          </button>
+                          <Link
+                            to={`/products/${id}`}
+                            target="_blank"
+                            className="btn btn-secondary btn-sm"
+                          >
+                            <ExternalLink size={15} /> View Live
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRejectingId(id);
+                              setFeedback('');
+                            }}
+                            className="btn btn-outline btn-sm reject-btn"
+                          >
+                            <XCircle size={15} /> Unpublish / Reject
+                          </button>
+                        </>
+                      )}
+
+                      {activeTab === 'rejected' && (
+                        <button
+                          type="button"
+                          onClick={() => handleModerate(id, 'approved', '')}
+                          className="btn btn-primary btn-sm approve-btn"
+                        >
+                          <RotateCcw size={15} /> Re-Approve &amp; Publish
+                        </button>
+                      )}
 
                       <button
                         type="button"
-                        onClick={() => setRejectingId(prod._id)}
+                        onClick={() => handleDeleteProduct(prod)}
                         className="btn btn-secondary btn-sm reject-btn"
+                        title="Delete craft permanently"
                       >
-                        <XCircle size={16} /> Reject with Feedback
+                        <Trash2 size={15} /> Delete
                       </button>
                     </div>
 
                     {/* Rejection Feedback Prompt */}
-                    {rejectingId === prod._id && (
+                    {rejectingId === id && (
                       <div className="rejection-feedback-box">
-                        <label className="form-label">Reason for Rejection / Correction Request:</label>
+                        <label className="form-label">Reason for Rejection / Unpublishing:</label>
                         <textarea
                           rows="2"
                           placeholder="e.g. Please upload higher resolution photos or specify clay firing technique."
@@ -209,7 +321,13 @@ const ProductModeration = () => {
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleModerate(prod._id, 'rejected', feedback)}
+                            onClick={() =>
+                              handleModerate(
+                                id,
+                                'rejected',
+                                feedback.trim() || 'Rejected during quality review'
+                              )
+                            }
                             className="btn btn-primary btn-sm"
                             style={{ backgroundColor: '#D9381E', borderColor: '#D9381E' }}
                           >
@@ -225,11 +343,13 @@ const ProductModeration = () => {
           })}
         </div>
       ) : (
-        <div className="empty-state card" style={{ background: '#FFFFFF', padding: '60px 24px' }}>
+        <div className="empty-state card" style={{ background: 'var(--color-bg-card)', padding: '60px 24px' }}>
           <CheckCircle2 size={40} color="var(--color-green)" style={{ margin: '0 auto 12px' }} />
-          <h3 className="empty-state-title">Moderation Queue is Clean!</h3>
+          <h3 className="empty-state-title">No Crafts in This Queue</h3>
           <p className="empty-state-text">
-            All submitted handcrafted products have been reviewed and published.
+            {activeTab === 'pending'
+              ? 'All submitted handcrafted products have been reviewed.'
+              : `No ${activeTab} products found right now.`}
           </p>
         </div>
       )}
@@ -238,6 +358,8 @@ const ProductModeration = () => {
         .product-moderation-page {
           display: flex;
           flex-direction: column;
+          min-width: 0;
+          max-width: 100%;
         }
         .moderation-head {
           display: flex;
@@ -250,8 +372,11 @@ const ProductModeration = () => {
         .moderation-tabs {
           display: flex;
           background-color: var(--color-bg-secondary);
+          border: 1px solid var(--color-border);
           border-radius: var(--radius-md);
           padding: 4px;
+          gap: 4px;
+          flex-wrap: wrap;
         }
         .mod-tab-btn {
           border: none;
@@ -264,7 +389,7 @@ const ProductModeration = () => {
           color: var(--color-text-secondary);
         }
         .mod-tab-btn.active {
-          background-color: #FFFFFF;
+          background-color: var(--color-bg-card);
           color: var(--color-primary);
           box-shadow: var(--shadow-sm);
         }
@@ -274,10 +399,15 @@ const ProductModeration = () => {
           gap: var(--space-4);
         }
         .moderation-item-card {
-          background: #FFFFFF;
-          padding: var(--space-5);
+          background-color: var(--color-bg-card);
+          padding: var(--space-4);
           border-radius: var(--radius-xl);
           border: 1px solid var(--color-border);
+        }
+        @media (min-width: 640px) {
+          .moderation-item-card {
+            padding: var(--space-5);
+          }
         }
         .mod-card-layout {
           display: flex;
@@ -317,6 +447,7 @@ const ProductModeration = () => {
         }
         .mod-content-col {
           flex: 1;
+          min-width: 0;
           display: flex;
           flex-direction: column;
         }
@@ -325,23 +456,25 @@ const ProductModeration = () => {
           justify-content: space-between;
           align-items: baseline;
           gap: var(--space-2);
+          flex-wrap: wrap;
           margin-bottom: 4px;
         }
         .mod-craft-title {
           font-family: var(--font-heading);
-          font-size: 1.35rem;
+          font-size: 1.3rem;
           color: var(--color-text-main);
           line-height: 1.2;
         }
         .mod-price-tag {
           font-family: var(--font-heading);
-          font-size: 1.35rem;
+          font-size: 1.3rem;
           font-weight: 700;
           color: var(--color-primary);
         }
         .mod-artisan-origin-line {
           display: flex;
           align-items: center;
+          flex-wrap: wrap;
           gap: 8px;
           font-size: 0.8rem;
           color: var(--color-text-secondary);
@@ -377,9 +510,17 @@ const ProductModeration = () => {
           border-radius: var(--radius-full);
           color: var(--color-text-main);
         }
+        .rejected-feedback-note {
+          font-size: 0.82rem;
+          color: #D9381E;
+          background: rgba(217, 56, 30, 0.08);
+          padding: 8px 12px;
+          border-radius: var(--radius-md);
+          margin-bottom: var(--space-3);
+        }
         .mod-action-buttons {
           display: flex;
-          gap: var(--space-3);
+          gap: var(--space-2);
           flex-wrap: wrap;
         }
         .approve-btn {
@@ -390,13 +531,13 @@ const ProductModeration = () => {
           background-color: var(--color-green-hover);
         }
         .reject-btn {
-          color: #D9381E;
+          color: #D9381E !important;
         }
         .rejection-feedback-box {
           margin-top: 14px;
           padding: 12px;
-          background: #FDF2F0;
-          border: 1px solid #F9C3BE;
+          background-color: var(--color-bg-main);
+          border: 1px solid rgba(217, 56, 30, 0.35);
           border-radius: var(--radius-md);
         }
       `}</style>
