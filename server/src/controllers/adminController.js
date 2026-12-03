@@ -23,6 +23,8 @@ export const getDashboardStats = async (req, res, next) => {
       newEnquiries,
       recentProducts,
       recentEnquiries,
+      categoryCounts,
+      enquiryStatusCounts,
     ] = await Promise.all([
       User.countDocuments(),
       User.countDocuments({ role: 'customer' }),
@@ -36,8 +38,26 @@ export const getDashboardStats = async (req, res, next) => {
       Enquiry.countDocuments(),
       Enquiry.countDocuments({ status: 'new' }),
       Product.find().sort({ createdAt: -1 }).limit(5).populate('artisanId', 'name email'),
-      Enquiry.find().sort({ createdAt: -1 }).limit(5).populate('customerId', 'name').populate('artisanId', 'name'),
+      Enquiry.find()
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .populate('customerId', 'name')
+        .populate('artisanId', 'name')
+        .populate('productId', 'title'),
+      Product.aggregate([
+        { $group: { _id: '$category', count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 7 },
+      ]),
+      Enquiry.aggregate([
+        { $group: { _id: '$status', count: { $sum: 1 } } },
+      ]),
     ]);
+
+    const enquiryBreakdown = enquiryStatusCounts.reduce((acc, item) => {
+      if (item._id) acc[item._id] = item.count;
+      return acc;
+    }, {});
 
     return res.status(200).json({
       success: true,
@@ -57,6 +77,13 @@ export const getDashboardStats = async (req, res, next) => {
           total: totalEnquiries,
           new: newEnquiries,
         },
+      },
+      analytics: {
+        categoryDistribution: categoryCounts.map((c) => ({
+          category: c._id || 'Other Crafts',
+          count: c.count,
+        })),
+        enquiryBreakdown,
       },
       recentActivity: {
         recentProducts,
