@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Send, MessageCircle, Sparkles } from 'lucide-react';
+import { Mail, Phone, Send } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -60,19 +60,6 @@ const Contact = () => {
                   <span className="detail-val">+91 9876543210</span>
                 </div>
               </div>
-
-              <div className="detail-item">
-                <div className="detail-icon"><MapPin size={18} /></div>
-                <div>
-                  <span className="detail-label">{isHindi ? 'परियोजना उत्पत्ति' : 'Project Origin'}</span>
-                  <span className="detail-val">Truba Institute of Engineering & IT, Bhopal (MP)</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="academic-note-box">
-              <Sparkles size={16} color="var(--color-gold-dark)" />
-              <p>Academic Capstone Project (B.Tech CSE 2026–27, RGPV)</p>
             </div>
           </div>
 

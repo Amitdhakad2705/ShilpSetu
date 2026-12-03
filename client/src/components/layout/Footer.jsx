@@ -86,7 +86,7 @@ const Footer = () => {
             <Link to="/about">{isHindi ? 'नियम व शर्तें' : 'Terms & Conditions'}</Link>
             <span>•</span>
             <span className="made-with-love">
-              {isHindi ? 'भारत की धरोहर के लिए' : 'Made with'} <Heart size={12} color="#D9381E" style={{ display: 'inline', margin: '0 2px' }} /> {isHindi ? 'समर्पित' : 'for Indian Heritage'}
+              {isHindi ? 'निर्मित व डिज़ाइन' : 'Made & Design'} <Heart size={12} color="#D9381E" style={{ display: 'inline', margin: '0 2px' }} /> {isHindi ? 'अमित धाकड़' : 'Amit Dhakad'}
             </span>
           </div>
         </div>
