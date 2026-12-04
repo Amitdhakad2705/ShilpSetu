@@ -78,7 +78,7 @@ const Home = () => {
           </div>
 
           <div className="artisans-grid">
-            {INITIAL_ARTISANS.map((artisan) => (
+            {INITIAL_ARTISANS.slice(0, 3).map((artisan) => (
               <div key={artisan._id} className="artisan-card card card-elevated">
                 <div className="artisan-card-header">
                   <img

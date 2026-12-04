@@ -175,6 +175,66 @@ const seedSampleData = async () => {
       { upsert: true }
     );
 
+    // Artisan 4: Haji Abdul Rahim Ansari (Varanasi, Uttar Pradesh)
+    let artisanUser4 = await User.findOne({ email: 'ansari.handloom@shilpsetu.in' });
+    if (!artisanUser4) {
+      artisanUser4 = await User.create({
+        name: 'Haji Abdul Rahim Ansari',
+        email: 'ansari.handloom@shilpsetu.in',
+        passwordHash: defaultPasswordHash,
+        role: 'artisan',
+        phone: '+91 9415234567',
+        accountStatus: 'active',
+        avatar: '/images/crafts/premium_photo-1780945906632-1311195451b0.avif',
+      });
+    }
+
+    await ArtisanProfile.findOneAndUpdate(
+      { userId: artisanUser4._id },
+      {
+        userId: artisanUser4._id,
+        displayName: 'Kashi Zari Handloom Gharana',
+        bio: 'Master weavers from Varanasi crafting heirloom Banarasi Katan mulberry silk dupattas and kadwa zari brocades on traditional pit looms.',
+        craftTypes: ['Handwoven Textiles'],
+        location: { city: 'Varanasi', state: 'Uttar Pradesh', pincode: '221001' },
+        experienceYears: 28,
+        verificationStatus: 'approved',
+        whatsappNumber: '+919415234567',
+        awards: ['GI Certified Banaras Brocade Weaver'],
+      },
+      { upsert: true }
+    );
+
+    // Artisan 5: Bidulata Mohanty (Cuttack, Odisha)
+    let artisanUser5 = await User.findOne({ email: 'bidulata.tarakasi@shilpsetu.in' });
+    if (!artisanUser5) {
+      artisanUser5 = await User.create({
+        name: 'Bidulata Mohanty',
+        email: 'bidulata.tarakasi@shilpsetu.in',
+        passwordHash: defaultPasswordHash,
+        role: 'artisan',
+        phone: '+91 9437056789',
+        accountStatus: 'active',
+        avatar: '/images/crafts/photo-1673283547641-16ddb83eb787.avif',
+      });
+    }
+
+    await ArtisanProfile.findOneAndUpdate(
+      { userId: artisanUser5._id },
+      {
+        userId: artisanUser5._id,
+        displayName: 'Cuttack Tarakasi Silversmiths',
+        bio: 'Fine-drawn sterling silver wire filigree (Tarakasi) workshop from coastal Odisha creating intricate lacework chokers, earrings, and bridal ornaments.',
+        craftTypes: ['Handmade Jewellery'],
+        location: { city: 'Cuttack', state: 'Odisha', pincode: '753002' },
+        experienceYears: 19,
+        verificationStatus: 'approved',
+        whatsappNumber: '+919437056789',
+        awards: ['Odisha State Handicraft Award 2020'],
+      },
+      { upsert: true }
+    );
+
     // 3. Seed Sample Products
     console.log('[Seed Sample] Seeding products...');
     const productsData = [
@@ -319,7 +379,7 @@ const seedSampleData = async () => {
         moderationStatus: 'approved',
       },
       {
-        artisanId: artisanUser1._id,
+        artisanId: artisanUser4._id,
         title: 'Pure Mulberry Silk Handwoven Banarasi Dupatta',
         description: 'Breathtaking handloom silk stole woven with authentic silver and gold zari kadwa motifs across three weeks by traditional Varanasi master weavers.',
         category: 'Handwoven Textiles',
@@ -333,7 +393,7 @@ const seedSampleData = async () => {
         moderationStatus: 'approved',
       },
       {
-        artisanId: artisanUser1._id,
+        artisanId: artisanUser5._id,
         title: 'Tribal Silver Filigree Choker & Earring Ensemble',
         description: 'Hypnotic Tarakasi fine-drawn silver wire jewelry set handcrafted with delicate lace patterns and tiny floral granules inspired by coastal Odisha traditions.',
         category: 'Handmade Jewellery',
@@ -402,6 +462,8 @@ const seedSampleData = async () => {
     console.log('  Artisan 1 (Pottery): ramprasad.artisan@shilpsetu.in / Artisan@12345');
     console.log('  Artisan 2 (Painting): sunita.devi@shilpsetu.in / Artisan@12345');
     console.log('  Artisan 3 (Woodcraft): devendra.woodcraft@shilpsetu.in / Artisan@12345');
+    console.log('  Artisan 4 (Handloom):  ansari.handloom@shilpsetu.in / Artisan@12345');
+    console.log('  Artisan 5 (Jewellery): bidulata.tarakasi@shilpsetu.in / Artisan@12345');
 
     await mongoose.disconnect();
     console.log('[Seed Sample] Disconnected from MongoDB. Seed complete.');

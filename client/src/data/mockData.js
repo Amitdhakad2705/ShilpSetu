@@ -9,7 +9,7 @@ export const INITIAL_CATEGORIES = [
     description: 'Traditional Persian-Rajasthani quartz clay craft featuring cobalt blue oxide motifs.',
     image: '/images/crafts/photo-1651388318722-adde69b08475.avif',
     originState: 'Rajasthan',
-    itemCount: 4,
+    itemCount: 2,
     giTag: true,
   },
   {
@@ -19,7 +19,7 @@ export const INITIAL_CATEGORIES = [
     description: 'Ancient Mithila folk art rendered with natural pigments, twigs, and finger brushes.',
     image: '/images/crafts/photo-1692481642832-1952101f74ab.avif',
     originState: 'Bihar',
-    itemCount: 3,
+    itemCount: 2,
     giTag: true,
   },
   {
@@ -29,7 +29,7 @@ export const INITIAL_CATEGORIES = [
     description: 'Heritage handloom silks and fine cottons woven on traditional pit looms.',
     image: '/images/crafts/photo-1621165265045-043bd106c693.avif',
     originState: 'Varanasi, UP',
-    itemCount: 5,
+    itemCount: 1,
     giTag: true,
   },
   {
@@ -39,7 +39,7 @@ export const INITIAL_CATEGORIES = [
     description: 'Hand-carved sheesham and teakwood artifacts with brass wire inlay (Tarkashi).',
     image: '/images/crafts/premium_photo-1679811677744-c48e8d887fa5.avif',
     originState: 'Saharanpur, UP',
-    itemCount: 4,
+    itemCount: 2,
     giTag: false,
   },
   {
@@ -49,7 +49,7 @@ export const INITIAL_CATEGORIES = [
     description: 'Lost-wax casting and hand-beaten brass bells, lamps, and sacred figurines.',
     image: '/images/crafts/photo-1699550887507-33dafaaa26ba.avif',
     originState: 'Moradabad, UP',
-    itemCount: 3,
+    itemCount: 2,
     giTag: true,
   },
   {
@@ -59,7 +59,7 @@ export const INITIAL_CATEGORIES = [
     description: 'Tribal silver filigree, terracotta beads, and semi-precious stone adornments.',
     image: '/images/crafts/photo-1673283547641-16ddb83eb787.avif',
     originState: 'Cuttack, Odisha',
-    itemCount: 4,
+    itemCount: 1,
     giTag: false,
   },
   {
@@ -69,7 +69,7 @@ export const INITIAL_CATEGORIES = [
     description: 'Organic clay vessels and figurines shaped on potter’s wheels and kiln-baked.',
     image: '/images/crafts/photo-1568319355288-10cc7f7fdf30.avif',
     originState: 'Rajasthan & Bengal',
-    itemCount: 6,
+    itemCount: 2,
     giTag: true,
   },
 ];
@@ -101,7 +101,7 @@ export const INITIAL_ARTISANS = [
     whatsappNumber: '+919835067890',
     verificationStatus: 'approved',
     awards: ['Shilp Guru Nominee 2023'],
-    productCount: 3,
+    productCount: 2,
   },
   {
     _id: 'artisan_3',
@@ -116,6 +116,34 @@ export const INITIAL_ARTISANS = [
     verificationStatus: 'approved',
     awards: ['UP State Handicraft Excellence'],
     productCount: 4,
+  },
+  {
+    _id: 'artisan_4',
+    name: 'Haji Abdul Rahim Ansari',
+    displayName: 'Kashi Zari Handloom Gharana',
+    avatar: '/images/crafts/premium_photo-1780945906632-1311195451b0.avif',
+    craftTypes: ['Handwoven Textiles'],
+    location: { city: 'Varanasi', state: 'Uttar Pradesh' },
+    experienceYears: 28,
+    bio: 'Master weaver from Varanasi crafting heirloom Banarasi Katan mulberry silk dupattas and kadwa zari brocades on traditional pit looms.',
+    whatsappNumber: '+919415234567',
+    verificationStatus: 'approved',
+    awards: ['GI Certified Banaras Brocade Weaver'],
+    productCount: 1,
+  },
+  {
+    _id: 'artisan_5',
+    name: 'Bidulata Mohanty',
+    displayName: 'Cuttack Tarakasi Silversmiths',
+    avatar: '/images/crafts/photo-1673283547641-16ddb83eb787.avif',
+    craftTypes: ['Handmade Jewellery'],
+    location: { city: 'Cuttack', state: 'Odisha' },
+    experienceYears: 19,
+    bio: 'Fine-drawn sterling silver wire filigree (Tarakasi) workshop from coastal Odisha creating intricate lacework chokers, earrings, and bridal ornaments.',
+    whatsappNumber: '+919437056789',
+    verificationStatus: 'approved',
+    awards: ['Odisha State Handicraft Award 2020'],
+    productCount: 1,
   },
 ];
 
@@ -306,7 +334,7 @@ export const INITIAL_PRODUCTS = [
   },
   {
     _id: 'prod_11',
-    artisanId: INITIAL_ARTISANS[0],
+    artisanId: INITIAL_ARTISANS[3],
     title: 'Pure Mulberry Silk Handwoven Banarasi Dupatta',
     description: 'Master handloom silk stole woven with genuine metallic kadwa zari floral buttas along an opulent golden pallu.',
     category: 'Handwoven Textiles',
@@ -325,7 +353,7 @@ export const INITIAL_PRODUCTS = [
   },
   {
     _id: 'prod_12',
-    artisanId: INITIAL_ARTISANS[0],
+    artisanId: INITIAL_ARTISANS[4],
     title: 'Tribal Silver Filigree Choker & Earring Ensemble',
     description: 'Intricate Tarakasi fine silver wire craftsmanship featuring delicate petal patterns, handcrafted by heritage master silversmiths.',
     category: 'Handmade Jewellery',
