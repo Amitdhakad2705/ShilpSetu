@@ -13,6 +13,7 @@ import {
   X,
   Compass,
   Tag,
+  Mail,
 } from 'lucide-react';
 
 const AdminLayout = () => {
@@ -120,6 +121,15 @@ const AdminLayout = () => {
               >
                 <Tag size={18} />
                 <span>Heritage Categories</span>
+              </NavLink>
+
+              <NavLink
+                to="/admin/messages"
+                className={({ isActive }) => `admin-nav-item ${isActive ? 'active' : ''}`}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <Mail size={18} />
+                <span>Support Inbox</span>
               </NavLink>
 
               <div className="admin-nav-divider" />

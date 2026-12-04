@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -23,7 +24,7 @@ const Login = ({ initialTab = 'login' }) => {
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { login, register, loginWithGoogle } = useAuth();
+  const { login, register, loginWithGoogle, confirmPasswordReset } = useAuth();
   const { success, error, info } = useToast();
   const { language, t } = useLanguage();
   const isHindi = language === 'hi';
@@ -44,6 +45,15 @@ const Login = ({ initialTab = 'login' }) => {
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [showGoogleModal, setShowGoogleModal] = useState(false);
+
+  // Forgot / Reset Password Modal State
+  const [showForgotModal, setShowForgotModal] = useState(false);
+  const [forgotStep, setForgotStep] = useState('request'); // 'request' | 'verify'
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [resetOtp, setResetOtp] = useState('');
+  const [resetNewPassword, setResetNewPassword] = useState('');
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [devOtpHint, setDevOtpHint] = useState('');
 
   // Register State
   const [registerRole, setRegisterRole] = useState(urlRole === 'artisan' ? 'artisan' : 'customer');
@@ -158,10 +168,65 @@ const Login = ({ initialTab = 'login' }) => {
   };
 
   const handleForgotPassword = () => {
-    info('Password reset instructions will be sent to your registered email address.');
+    setForgotEmail(email || '');
+    setResetOtp('');
+    setResetNewPassword('');
+    setDevOtpHint('');
+    setForgotStep('request');
+    setShowForgotModal(true);
   };
-    const handleGoogleSignIn = () => {
-    setShowGoogleModal(true); // Popup open karega
+
+  const handleRequestOtp = async (e) => {
+    e.preventDefault();
+    if (!forgotEmail.trim()) {
+      error('Please enter your registered email address.');
+      return;
+    }
+    setForgotLoading(true);
+    try {
+      const res = await api.post('/auth/forgot-password', { email: forgotEmail.trim() });
+      if (!res?.success) throw new Error(res?.message || 'Could not generate reset code.');
+      if (res.devOtp) {
+        setDevOtpHint(res.devOtp);
+      }
+      success(res.message || 'Verification code sent!');
+      setForgotStep('verify');
+    } catch (err) {
+      error(err.message || 'Could not send reset code.');
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const handleConfirmReset = async (e) => {
+    e.preventDefault();
+    if (!resetOtp.trim() || resetNewPassword.length < 6) {
+      error('Enter the 6-digit OTP and a password of at least 6 characters.');
+      return;
+    }
+    setForgotLoading(true);
+    try {
+      const res = await confirmPasswordReset({
+        email: forgotEmail.trim(),
+        otp: resetOtp.trim(),
+        newPassword: resetNewPassword,
+      });
+      if (res?.success) {
+        success('Password reset successful! Welcome back.');
+        setShowForgotModal(false);
+        if (res.user?.role === 'admin') navigate('/admin/dashboard');
+        else if (res.user?.role === 'artisan') navigate('/artisan/dashboard');
+        else navigate('/');
+      }
+    } catch (err) {
+      error(err.message || 'Invalid or expired reset code.');
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = () => {
+    setShowGoogleModal(true);
   };
 
   const handleSelectGoogleAccount = async (accountData) => {
@@ -173,7 +238,7 @@ const Login = ({ initialTab = 'login' }) => {
         navigate('/customer/dashboard');
       }
     } catch (err) {
-      error('Google sign in failed. Please try again.');
+      error(err.message || 'Google sign in failed. Please try again.');
     }
   };
 
@@ -264,33 +329,35 @@ const Login = ({ initialTab = 'login' }) => {
             {/* ───────────── TAB 1: SIGN IN FORM ───────────── */}
             {activeTab === 'login' && (
               <>
-                {/* 1-Click Quick Demo Fill (Public Customer & Artisan only) */}
-                <div className="auth-demo-bar">
-                  <span className="demo-label">{isHindi ? 'त्वरित डेमो लॉगिन:' : 'Demo Quick Fill:'}</span>
-                  <div className="demo-pill-group">
-                    <button
-                      type="button"
-                      onClick={() => handleDemoFill('customer')}
-                      className="demo-pill-btn customer"
-                    >
-                      <User size={13} /> {isHindi ? 'खरीदार' : 'Buyer'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDemoFill('artisan')}
-                      className="demo-pill-btn artisan"
-                    >
-                      <Store size={13} /> {isHindi ? 'कारीगर' : 'Artisan'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDemoFill('admin')}
-                      className="demo-pill-btn admin"
-                    >
-                      <ShieldCheck size={13} /> {isHindi ? 'एडमिन' : 'Admin'}
-                    </button>
+                {/* 1-Click Quick Demo Fill (Development / Local Evaluation only) */}
+                {import.meta.env.DEV && (
+                  <div className="auth-demo-bar">
+                    <span className="demo-label">{isHindi ? 'त्वरित डेमो लॉगिन:' : 'Demo Quick Fill:'}</span>
+                    <div className="demo-pill-group">
+                      <button
+                        type="button"
+                        onClick={() => handleDemoFill('customer')}
+                        className="demo-pill-btn customer"
+                      >
+                        <User size={13} /> {isHindi ? 'खरीदार' : 'Buyer'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDemoFill('artisan')}
+                        className="demo-pill-btn artisan"
+                      >
+                        <Store size={13} /> {isHindi ? 'कारीगर' : 'Artisan'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDemoFill('admin')}
+                        className="demo-pill-btn admin"
+                      >
+                        <ShieldCheck size={13} /> {isHindi ? 'एडमिन' : 'Admin'}
+                      </button>
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <form onSubmit={handleLoginSubmit} className="auth-inputs-form">
                   <div className="form-group">
@@ -366,36 +433,40 @@ const Login = ({ initialTab = 'login' }) => {
                   </button>
                 </form>
 
-                {/* Google Sign-In Social Option */}
-                <div className="auth-divider-line">
-                  <span>{isHindi ? 'या इसके साथ जारी रखें' : 'OR CONTINUE WITH'}</span>
-                </div>
+                {/* Google Sign-In Social Option (Dev demo or configured Google OAuth) */}
+                {(import.meta.env.DEV || import.meta.env.VITE_GOOGLE_CLIENT_ID) && (
+                  <>
+                    <div className="auth-divider-line">
+                      <span>{isHindi ? 'या इसके साथ जारी रखें' : 'OR CONTINUE WITH'}</span>
+                    </div>
 
-                <button
-                  type="button"
-                  onClick={handleGoogleSignIn}
-                  className="google-signin-btn"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24">
-                    <path
-                      fill="#4285F4"
-                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                    />
-                  </svg>
-                  <span>{isHindi ? 'Google के साथ जारी रखें' : 'Continue with Google'}</span>
-                </button>
+                    <button
+                      type="button"
+                      onClick={handleGoogleSignIn}
+                      className="google-signin-btn"
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24">
+                        <path
+                          fill="#4285F4"
+                          d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                        />
+                        <path
+                          fill="#34A853"
+                          d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                        />
+                        <path
+                          fill="#FBBC05"
+                          d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                        />
+                        <path
+                          fill="#EA4335"
+                          d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                        />
+                      </svg>
+                      <span>{isHindi ? 'Google के साथ जारी रखें' : 'Continue with Google'}</span>
+                    </button>
+                  </>
+                )}
               </>
             )}
 
@@ -647,6 +718,102 @@ const Login = ({ initialTab = 'login' }) => {
                 Cancel
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* 🔐 Forgot / Reset Password Modal */}
+      {showForgotModal && (
+        <div className="google-modal-overlay" onClick={() => setShowForgotModal(false)}>
+          <div className="google-modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '420px' }}>
+            <div className="google-modal-header">
+              <Lock size={22} color="var(--color-primary)" />
+              <div>
+                <h3 className="google-modal-title">
+                  {forgotStep === 'request'
+                    ? (isHindi ? 'पासवर्ड रीसेट करें' : 'Reset Your Password')
+                    : (isHindi ? 'OTP और नया पासवर्ड दर्ज करें' : 'Verify OTP & Set Password')}
+                </h3>
+                <p className="google-modal-sub">
+                  {forgotStep === 'request'
+                    ? (isHindi ? 'अपना पंजीकृत ईमेल दर्ज करें' : 'Enter your registered email to receive a 6-digit code')
+                    : `${forgotEmail}`}
+                </p>
+              </div>
+            </div>
+
+            {forgotStep === 'request' ? (
+              <form onSubmit={handleRequestOtp} className="auth-inputs-form" style={{ marginTop: '12px' }}>
+                <div className="form-group">
+                  <label className="form-label">{isHindi ? 'ईमेल पता' : 'Email Address'}</label>
+                  <input
+                    type="email"
+                    className="form-input"
+                    placeholder="you@example.com"
+                    value={forgotEmail}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    required
+                  />
+                </div>
+                <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '14px' }}>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowForgotModal(false)}>
+                    Cancel
+                  </button>
+                  <button type="submit" disabled={forgotLoading} className="btn btn-primary btn-sm">
+                    {forgotLoading ? 'Sending...' : 'Send 6-Digit OTP'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleConfirmReset} className="auth-inputs-form" style={{ marginTop: '12px' }}>
+                {devOtpHint && (
+                  <div
+                    style={{
+                      background: 'rgba(196, 151, 70, 0.14)',
+                      border: '1px solid rgba(196, 151, 70, 0.35)',
+                      color: 'var(--color-gold-dark)',
+                      borderRadius: '8px',
+                      padding: '8px 12px',
+                      fontSize: '0.78rem',
+                      marginBottom: '10px',
+                    }}
+                  >
+                    Dev OTP Preview: <strong>{devOtpHint}</strong>
+                  </div>
+                )}
+                <div className="form-group">
+                  <label className="form-label">6-Digit OTP</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    placeholder="e.g. 482910"
+                    value={resetOtp}
+                    onChange={(e) => setResetOtp(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">{isHindi ? 'नया पासवर्ड (कम से कम 6 अक्षर)' : 'New Password (min 6 chars)'}</label>
+                  <input
+                    type="password"
+                    className="form-input"
+                    placeholder="Enter new password"
+                    value={resetNewPassword}
+                    onChange={(e) => setResetNewPassword(e.target.value)}
+                    minLength={6}
+                    required
+                  />
+                </div>
+                <div style={{ display: 'flex', gap: '8px', justifyContent: 'space-between', marginTop: '14px' }}>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setForgotStep('request')}>
+                    ← Change Email
+                  </button>
+                  <button type="submit" disabled={forgotLoading} className="btn btn-primary btn-sm">
+                    {forgotLoading ? 'Resetting...' : 'Reset & Sign In'}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}

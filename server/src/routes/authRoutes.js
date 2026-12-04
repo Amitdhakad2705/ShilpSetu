@@ -1,11 +1,24 @@
 import express from 'express';
-import { register, login, logout, getMe } from '../controllers/authController.js';
+import {
+  register,
+  login,
+  adminLogin,
+  googleAuth,
+  forgotPassword,
+  resetPassword,
+  logout,
+  getMe,
+} from '../controllers/authController.js';
 import { protect } from '../middleware/auth.js';
 
 const router = express.Router();
 
 router.post('/register', register);
 router.post('/login', login);
+router.post('/admin-login', adminLogin);
+router.post('/google', googleAuth);
+router.post('/forgot-password', forgotPassword);
+router.post('/reset-password', resetPassword);
 router.post('/logout', logout);
 router.get('/me', protect, getMe);
 

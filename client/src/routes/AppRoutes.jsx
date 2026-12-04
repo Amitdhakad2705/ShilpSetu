@@ -41,6 +41,7 @@ import ArtisanVerification from '../pages/admin/ArtisanVerification';
 import ManageUsers from '../pages/admin/ManageUsers';
 import AllEnquiries from '../pages/admin/AllEnquiries';
 import ManageCategories from '../pages/admin/ManageCategories';
+import SupportMessages from '../pages/admin/SupportMessages';
 
 // Protected Route Guard
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -169,6 +170,7 @@ const AppRoutes = () => {
         <Route path="users" element={<ManageUsers />} />
         <Route path="enquiries" element={<AllEnquiries />} />
         <Route path="categories" element={<ManageCategories />} />
+        <Route path="messages" element={<SupportMessages />} />
       </Route>
     </Routes>
   );

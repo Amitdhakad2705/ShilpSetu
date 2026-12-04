@@ -53,6 +53,19 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    authProvider: {
+      type: String,
+      enum: ['local', 'google'],
+      default: 'local',
+    },
+    resetPasswordOtpHash: {
+      type: String,
+      select: false,
+    },
+    resetPasswordExpires: {
+      type: Date,
+      select: false,
+    },
     lastLoginAt: {
       type: Date,
     },

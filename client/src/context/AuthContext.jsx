@@ -9,6 +9,23 @@ export const AuthProvider = ({ children }) => {
   const [artisanProfile, setArtisanProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const clearLocalSession = () => {
+    localStorage.removeItem('shilpsetu_token');
+    localStorage.removeItem('shilpsetu_user');
+    localStorage.removeItem('shilpsetu_artisan');
+    setUser(null);
+    setArtisanProfile(null);
+  };
+
+  // Sync session state when any API call encounters an expired/invalid 401 token
+  useEffect(() => {
+    const handleAuthExpired = () => {
+      clearLocalSession();
+    };
+    window.addEventListener('shilpsetu:auth-expired', handleAuthExpired);
+    return () => window.removeEventListener('shilpsetu:auth-expired', handleAuthExpired);
+  }, []);
+
   // Initialize auth state from local storage or verify with backend
   useEffect(() => {
     const initAuth = async () => {
@@ -40,11 +57,19 @@ export const AuthProvider = ({ children }) => {
           if (res.artisanProfile) {
             setArtisanProfile(res.artisanProfile);
             localStorage.setItem('shilpsetu_artisan', JSON.stringify(res.artisanProfile));
+          } else {
+            setArtisanProfile(null);
+            localStorage.removeItem('shilpsetu_artisan');
           }
         }
       } catch (err) {
-        // If server is not responding, retain saved user in dev/demo mode
-        console.warn('[Auth] Server verification skipped/failed, keeping offline session if available.');
+        if (err?.status === 401 || err?.status === 403 || token.startsWith('google_oauth_token_')) {
+          clearLocalSession();
+          console.warn('[Auth] Cleared expired or invalid session token.');
+        } else {
+          // Only retain offline demo session if backend server is unreachable
+          console.warn('[Auth] Server unreachable; retaining offline demo session if available.');
+        }
       } finally {
         setLoading(false);
       }
@@ -81,8 +106,32 @@ export const AuthProvider = ({ children }) => {
       }
       throw new Error(res?.message || 'Login failed');
     } catch (err) {
-      // Offline Demo Fallback for instant evaluation
-      if (err.message.includes('Failed to fetch') || err.message.includes('NetworkError') || !err.status) {
+      // Offline Demo Fallback only in dev when backend server is unreachable
+      if (import.meta.env.DEV && !err.status) {
+        return mockLogin(email);
+      }
+      throw err;
+    }
+  };
+
+  const adminLogin = async (email, password, passcode) => {
+    try {
+      const res = await api.post('/auth/admin-login', { email, password, passcode });
+      if (res && res.success) {
+        localStorage.setItem('shilpsetu_token', res.token);
+        localStorage.setItem('shilpsetu_user', JSON.stringify(res.user));
+        localStorage.removeItem('shilpsetu_artisan');
+        setArtisanProfile(null);
+        setUser(res.user);
+        return { success: true, user: res.user };
+      }
+      throw new Error(res?.message || 'Admin login failed');
+    } catch (err) {
+      if (
+        import.meta.env.DEV &&
+        !err.status &&
+        passcode.trim() === 'SHILP-ADMIN-SECURE-2026'
+      ) {
         return mockLogin(email);
       }
       throw err;
@@ -149,7 +198,7 @@ export const AuthProvider = ({ children }) => {
       }
       throw new Error(res?.message || 'Registration failed');
     } catch (err) {
-      if (err.message.includes('Failed to fetch') || !err.status) {
+      if (import.meta.env.DEV && !err.status) {
         return mockLogin(formData.email);
       }
       throw err;
@@ -180,23 +229,37 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('shilpsetu_artisan', JSON.stringify(updatedProfile));
     }
   };
-    // 🟢 Google One-Tap Login Function
+  // Google Sign-In backed by /api/v1/auth/google (falls back to offline demo only in dev if server unreachable)
   const loginWithGoogle = async (googleData) => {
-    const googleUser = {
-      id: 'google_' + Date.now(),
-      name: googleData.name || 'Amit Dhakad',
-      email: googleData.email || 'amitdhakad206@gmail.com',
-      avatar: googleData.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
-      role: 'customer',
-      accountStatus: 'active',
-    };
+    try {
+      const res = await api.post('/auth/google', googleData);
+      if (res && res.success) {
+        localStorage.setItem('shilpsetu_token', res.token);
+        localStorage.setItem('shilpsetu_user', JSON.stringify(res.user));
+        localStorage.removeItem('shilpsetu_artisan');
+        setArtisanProfile(null);
+        setUser(res.user);
+        return { success: true, user: res.user };
+      }
+      throw new Error(res?.message || 'Google sign in failed');
+    } catch (err) {
+      if (import.meta.env.DEV && !err.status) {
+        return mockLogin(googleData.email || 'ananya.verma@gmail.com');
+      }
+      throw err;
+    }
+  };
 
-    localStorage.setItem('shilpsetu_token', 'google_oauth_token_' + Date.now());
-    localStorage.setItem('shilpsetu_user', JSON.stringify(googleUser));
-    localStorage.removeItem('shilpsetu_artisan');
-    setArtisanProfile(null);
-    setUser(googleUser);
-    return { success: true, user: googleUser };
+  const confirmPasswordReset = async ({ email, otp, newPassword }) => {
+    const res = await api.post('/auth/reset-password', { email, otp, newPassword });
+    if (res && res.success && res.token && res.user) {
+      localStorage.setItem('shilpsetu_token', res.token);
+      localStorage.setItem('shilpsetu_user', JSON.stringify(res.user));
+      localStorage.removeItem('shilpsetu_artisan');
+      setArtisanProfile(null);
+      setUser(res.user);
+    }
+    return res;
   };
 
   return (
@@ -206,11 +269,13 @@ export const AuthProvider = ({ children }) => {
         artisanProfile,
         loading,
         login,
+        adminLogin,
         register,
         logout,
         mockLogin,
         updateProfile,
         loginWithGoogle,
+        confirmPasswordReset,
         isAuthenticated: !!user,
         isCustomer: user?.role === 'customer',
         isArtisan: user?.role === 'artisan',

@@ -3,6 +3,7 @@ import Product from '../models/Product.js';
 import ArtisanProfile from '../models/ArtisanProfile.js';
 import Enquiry from '../models/Enquiry.js';
 import Category from '../models/Category.js';
+import ContactMessage from '../models/ContactMessage.js';
 
 // @desc    Get complete admin dashboard analytics
 // @route   GET /api/v1/admin/dashboard
@@ -650,6 +651,78 @@ export const deleteCategory = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: 'Category deleted successfully.',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get all contact/support inbox messages
+// @route   GET /api/v1/admin/messages
+// @access  Private (Admin)
+export const getContactMessages = async (req, res, next) => {
+  try {
+    const { status } = req.query;
+    const query = {};
+    if (status && status !== 'All') {
+      query.status = status;
+    }
+
+    const messages = await ContactMessage.find(query).sort({ createdAt: -1 });
+    return res.status(200).json({
+      success: true,
+      count: messages.length,
+      messages,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Update support message status or admin note
+// @route   PATCH /api/v1/admin/messages/:id
+// @access  Private (Admin)
+export const updateContactMessage = async (req, res, next) => {
+  try {
+    const { status, adminNote } = req.body;
+    const msg = await ContactMessage.findById(req.params.id);
+    if (!msg) {
+      return res.status(404).json({ success: false, message: 'Message not found.' });
+    }
+
+    if (status && ['open', 'in_progress', 'resolved'].includes(status)) {
+      msg.status = status;
+      msg.resolvedAt = status === 'resolved' ? new Date() : null;
+    }
+    if (adminNote !== undefined) {
+      msg.adminNote = String(adminNote).trim();
+    }
+
+    await msg.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Support message updated.',
+      contactMessage: msg,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Delete a support message
+// @route   DELETE /api/v1/admin/messages/:id
+// @access  Private (Admin)
+export const deleteContactMessage = async (req, res, next) => {
+  try {
+    const msg = await ContactMessage.findByIdAndDelete(req.params.id);
+    if (!msg) {
+      return res.status(404).json({ success: false, message: 'Message not found.' });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Support message deleted.',
     });
   } catch (error) {
     next(error);

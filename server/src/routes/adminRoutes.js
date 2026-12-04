@@ -19,6 +19,9 @@ import {
   createCategory,
   updateCategory,
   deleteCategory,
+  getContactMessages,
+  updateContactMessage,
+  deleteContactMessage,
 } from '../controllers/adminController.js';
 import { protect, authorize } from '../middleware/auth.js';
 
@@ -47,5 +50,8 @@ router.get('/categories', getCategories);
 router.post('/categories', createCategory);
 router.patch('/categories/:id', updateCategory);
 router.delete('/categories/:id', deleteCategory);
+router.get('/messages', getContactMessages);
+router.patch('/messages/:id', updateContactMessage);
+router.delete('/messages/:id', deleteContactMessage);
 
 export default router;

@@ -39,6 +39,29 @@ class ApiClient {
       const data = await response.json().catch(() => null);
 
       if (!response.ok) {
+        const publicAuthPaths = [
+          '/auth/login',
+          '/auth/admin-login',
+          '/auth/register',
+          '/auth/google',
+          '/auth/forgot-password',
+          '/auth/reset-password',
+        ];
+        const isPublicAuth = publicAuthPaths.some((p) => endpoint.startsWith(p));
+
+        if (response.status === 401 && !isPublicAuth && localStorage.getItem('shilpsetu_token')) {
+          localStorage.removeItem('shilpsetu_token');
+          localStorage.removeItem('shilpsetu_user');
+          localStorage.removeItem('shilpsetu_artisan');
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(
+              new CustomEvent('shilpsetu:auth-expired', {
+                detail: { message: data?.message || 'Session expired. Please log in again.' },
+              })
+            );
+          }
+        }
+
         const error = new Error(data?.message || `Request failed with status ${response.status}`);
         error.status = response.status;
         error.data = data;

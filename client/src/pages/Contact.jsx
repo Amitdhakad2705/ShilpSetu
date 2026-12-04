@@ -1,22 +1,44 @@
 import React, { useState } from 'react';
 import { Mail, Phone, Send } from 'lucide-react';
+import api from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { useLanguage } from '../context/LanguageContext';
 
 const Contact = () => {
-  const { success } = useToast();
+  const { success, error } = useToast();
   const { language } = useLanguage();
   const isHindi = language === 'hi';
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState('');
   const [msg, setMsg] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    success(isHindi ? 'संदेश भेजा गया! शिल्पसेतु टीम 24 घंटों में संपर्क करेगी।' : 'Message sent! ShilpSetu team will respond within 24 hours.');
-    setSubmitted(true);
+    setSubmitting(true);
+    try {
+      const res = await api.post('/contact', {
+        name: name.trim(),
+        email: email.trim(),
+        subject: subject.trim(),
+        message: msg.trim(),
+      });
+      if (!res?.success) {
+        throw new Error(res?.message || 'Could not send message.');
+      }
+      success(isHindi ? 'संदेश भेजा गया! शिल्पसेतु टीम शीघ्र संपर्क करेगी।' : 'Message sent! ShilpSetu team will respond shortly.');
+      setSubmitted(true);
+      setName('');
+      setEmail('');
+      setSubject('');
+      setMsg('');
+    } catch (err) {
+      error(err.message || (isHindi ? 'संदेश भेजने में त्रुटि हुई।' : 'Could not send message. Please try again.'));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -70,9 +92,16 @@ const Contact = () => {
                 <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.6rem', marginBottom: '8px' }}>
                   {isHindi ? 'संदेश प्राप्त हुआ!' : 'Message Received!'}
                 </h3>
-                <p style={{ color: 'var(--color-text-muted)' }}>
-                  {isHindi ? 'संपर्क करने के लिए धन्यवाद। समन्वयक शीघ्र ही आपसे संपर्क करेंगे।' : 'Thank you for reaching out. A coordinator will connect with you shortly.'}
+                <p style={{ color: 'var(--color-text-muted)', marginBottom: '20px' }}>
+                  {isHindi ? 'संपर्क करने के लिए धन्यवाद। समन्वयक शीघ्र ही आपसे संपर्क करेंगे।' : 'Thank you for reaching out. Our team has logged your request and will connect shortly.'}
                 </p>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setSubmitted(false)}
+                >
+                  {isHindi ? 'एक और संदेश भेजें' : 'Send Another Message'}
+                </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit}>
@@ -126,8 +155,8 @@ const Contact = () => {
                   />
                 </div>
 
-                <button type="submit" className="btn btn-primary btn-block btn-lg">
-                  <Send size={18} /> {isHindi ? 'संदेश भेजें' : 'Send Message'}
+                <button type="submit" disabled={submitting} className="btn btn-primary btn-block btn-lg">
+                  <Send size={18} /> {submitting ? (isHindi ? 'भेजा जा रहा है...' : 'Sending...') : (isHindi ? 'संदेश भेजें' : 'Send Message')}
                 </button>
               </form>
             )}

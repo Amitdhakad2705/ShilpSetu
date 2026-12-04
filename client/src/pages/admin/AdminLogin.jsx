@@ -4,8 +4,6 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { ShieldCheck, Lock, Mail, KeyRound, AlertTriangle, ArrowRight, Eye, EyeOff, Sparkles } from 'lucide-react';
 
-const ADMIN_MASTER_PASSCODE = 'SHILP-ADMIN-SECURE-2026';
-
 const AdminLogin = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -14,7 +12,7 @@ const AdminLogin = () => {
   const [showPasscode, setShowPasscode] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const { login } = useAuth();
+  const { adminLogin } = useAuth();
   const { success, error, info } = useToast();
   const navigate = useNavigate();
 
@@ -26,15 +24,9 @@ const AdminLogin = () => {
       return;
     }
 
-    // Verify Master Security Passcode
-    if (passcode.trim() !== ADMIN_MASTER_PASSCODE) {
-      error('Access Denied: Invalid Administrative Master Security Passcode.');
-      return;
-    }
-
     setLoading(true);
     try {
-      const res = await login(email.trim(), password);
+      const res = await adminLogin(email.trim(), password, passcode.trim());
       if (res && res.success) {
         if (res.user.role !== 'admin') {
           error('Security Alert: Your account does not have Administrative privileges.');
@@ -52,12 +44,12 @@ const AdminLogin = () => {
     }
   };
 
-  // 1-Click Auto-fill for College Viva / Examiner Demonstration
+  // 1-Click Auto-fill for Dev / Local Examiner Demonstration only
   const handleAutoFillAdmin = () => {
     setEmail('admin@shilpsetu.in');
     setPassword('AdminSecure@ShilpSetu2026');
     setPasscode('SHILP-ADMIN-SECURE-2026');
-    info('Admin credentials and Master Passcode auto-filled for presentation.');
+    info('Admin credentials and Master Passcode auto-filled for local testing.');
   };
 
   return (
@@ -78,16 +70,18 @@ const AdminLogin = () => {
             <p className="admin-portal-sub">Central Platform Administration, Moderation & Verification</p>
           </div>
 
-          {/* Quick Presentation Demo Fill Button */}
-          <div className="admin-demo-fill-box">
-            <button
-              type="button"
-              onClick={handleAutoFillAdmin}
-              className="admin-fill-btn"
-            >
-              <Sparkles size={14} /> One-Click Fill Examiner Demo Credentials
-            </button>
-          </div>
+          {/* Quick Presentation Demo Fill Button (Dev mode only) */}
+          {import.meta.env.DEV && (
+            <div className="admin-demo-fill-box">
+              <button
+                type="button"
+                onClick={handleAutoFillAdmin}
+                className="admin-fill-btn"
+              >
+                <Sparkles size={14} /> One-Click Fill Examiner Demo Credentials
+              </button>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="admin-form">
             {/* Email Field */}
@@ -140,7 +134,7 @@ const AdminLogin = () => {
                 <KeyRound size={18} className="admin-input-icon key-icon" />
                 <input
                   type={showPasscode ? 'text' : 'password'}
-                  placeholder="e.g. SHILP-ADMIN-SECURE-2026"
+                  placeholder="Enter master security passcode"
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
                   className="admin-input has-toggle"
