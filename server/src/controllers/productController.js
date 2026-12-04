@@ -84,6 +84,7 @@ export const getProducts = async (req, res, next) => {
     if (sort === 'price-asc') sortOptions = { price: 1 };
     else if (sort === 'price-desc') sortOptions = { price: -1 };
     else if (sort === 'popular') sortOptions = { viewsCount: -1 };
+    else if (sort === 'rating') sortOptions = { averageRating: -1, reviewCount: -1 };
     else if (sort === 'oldest') sortOptions = { createdAt: 1 };
 
     const pageNum = Math.max(1, parseInt(page, 10));

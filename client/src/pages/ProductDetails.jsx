@@ -20,6 +20,7 @@ import {
   Phone,
   CheckCircle,
   CheckCircle2,
+  Star,
 } from 'lucide-react';
 
 const CATEGORY_NAMES_MAP = {
@@ -81,6 +82,62 @@ const ProductDetails = () => {
   const [contactPref, setContactPref] = useState('whatsapp');
   const [submittingEnquiry, setSubmittingEnquiry] = useState(false);
   const [enquirySuccess, setEnquirySuccess] = useState(false);
+
+  // Verified Reviews States
+  const [reviews, setReviews] = useState([]);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewTitle, setReviewTitle] = useState('');
+  const [reviewComment, setReviewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+
+  useEffect(() => {
+    const fetchReviews = async () => {
+      try {
+        const res = await api.get(`/reviews/product/${id}`);
+        if (res?.success) {
+          setReviews(res.reviews || []);
+        }
+      } catch {
+        setReviews([]);
+      }
+    };
+    fetchReviews();
+  }, [id]);
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    if (!isAuthenticated) {
+      info(isHindi ? 'समीक्षा लिखने के लिए कृपया लॉगिन करें।' : 'Please log in to leave a review.');
+      navigate(`/login?redirect=/products/${id}`);
+      return;
+    }
+    if (!reviewComment.trim() || reviewComment.trim().length < 5) {
+      error('Please write at least 5 characters in your review.');
+      return;
+    }
+    setSubmittingReview(true);
+    try {
+      const targetId = product?._id || id;
+      const res = await api.post('/reviews', {
+        productId: targetId,
+        rating: reviewRating,
+        title: reviewTitle.trim(),
+        comment: reviewComment.trim(),
+      });
+      if (!res?.success) throw new Error(res?.message || 'Could not submit review');
+      setReviews((prev) => [
+        res.review,
+        ...prev.filter((r) => r._id !== res.review._id),
+      ]);
+      setReviewTitle('');
+      setReviewComment('');
+      success('Your review has been published!');
+    } catch (err) {
+      error(err.message || 'Could not publish review.');
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -398,6 +455,176 @@ const ProductDetails = () => {
                   </Link>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Customer Reviews & Ratings Section */}
+      <div className="container" style={{ marginTop: 'var(--space-10)', paddingBottom: 'var(--space-6)' }}>
+        <div
+          className="card"
+          style={{
+            background: 'var(--color-bg-card)',
+            border: '1px solid var(--color-border)',
+            borderRadius: 'var(--radius-xl)',
+            padding: 'var(--space-6)',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '12px',
+              marginBottom: '20px',
+            }}
+          >
+            <div>
+              <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.5rem', margin: '0 0 4px' }}>
+                {isHindi ? 'ग्राहक समीक्षाएं व रेटिंग' : 'Customer Reviews & Ratings'}
+              </h2>
+              <p style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', margin: 0 }}>
+                {reviews.length > 0
+                  ? `${(
+                      reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / reviews.length
+                    ).toFixed(1)} ★ average from ${reviews.length} review(s)`
+                  : (isHindi ? 'अभी तक कोई समीक्षा नहीं — पहली समीक्षा लिखें!' : 'No reviews yet — be the first to review this craft!')}
+              </p>
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+              gap: '24px',
+            }}
+          >
+            {/* Write a Review Form */}
+            <form
+              onSubmit={handleSubmitReview}
+              style={{
+                background: 'var(--color-bg-secondary)',
+                padding: '18px',
+                borderRadius: 'var(--radius-lg)',
+                border: '1px solid var(--color-border)',
+              }}
+            >
+              <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.1rem', marginBottom: '12px' }}>
+                {isHindi ? 'अपनी समीक्षा साझा करें' : 'Write a Craft Review'}
+              </h3>
+
+              <div className="form-group">
+                <label className="form-label">{isHindi ? 'रेटिंग चुनें' : 'Star Rating'}</label>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setReviewRating(star)}
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        cursor: 'pointer',
+                        padding: '2px',
+                      }}
+                      aria-label={`Rate ${star} stars`}
+                    >
+                      <Star
+                        size={22}
+                        fill={star <= reviewRating ? '#D97706' : 'none'}
+                        color={star <= reviewRating ? '#D97706' : '#9CA3AF'}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">{isHindi ? 'शीर्षक (वैकल्पिक)' : 'Headline (Optional)'}</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="e.g. Authentic finish and sturdy packaging"
+                  value={reviewTitle}
+                  onChange={(e) => setReviewTitle(e.target.value)}
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">{isHindi ? 'आपका अनुभव' : 'Your Experience'}</label>
+                <textarea
+                  rows="3"
+                  className="form-textarea"
+                  placeholder="Share craft quality, detailing, or artisan communication..."
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  required
+                />
+              </div>
+
+              <button type="submit" disabled={submittingReview} className="btn btn-primary btn-sm">
+                {submittingReview ? 'Publishing...' : (isHindi ? 'समीक्षा प्रकाशित करें' : 'Publish Review')}
+              </button>
+            </form>
+
+            {/* Reviews List */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {reviews.length > 0 ? (
+                reviews.map((rev) => (
+                  <div
+                    key={rev._id}
+                    style={{
+                      padding: '14px 16px',
+                      borderRadius: 'var(--radius-md)',
+                      border: '1px solid var(--color-border)',
+                      background: 'var(--color-bg-main)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <strong>{rev.customerId?.name || 'Patron'}</strong>
+                        {rev.isVerifiedBuyer && (
+                          <span
+                            style={{
+                              fontSize: '0.68rem',
+                              fontWeight: 700,
+                              padding: '2px 8px',
+                              borderRadius: '999px',
+                              background: 'rgba(22, 163, 74, 0.14)',
+                              color: '#15803D',
+                            }}
+                          >
+                            ✓ Verified Patron
+                          </span>
+                        )}
+                      </div>
+                      <span style={{ color: '#D97706', fontWeight: 700, fontSize: '0.85rem' }}>
+                        {'★'.repeat(rev.rating)}{'☆'.repeat(5 - rev.rating)}
+                      </span>
+                    </div>
+                    {rev.title && (
+                      <h4 style={{ fontSize: '0.92rem', margin: '0 0 4px', color: 'var(--color-text-main)' }}>
+                        {rev.title}
+                      </h4>
+                    )}
+                    <p style={{ fontSize: '0.86rem', color: 'var(--color-text-secondary)', margin: '0 0 6px', lineHeight: 1.5 }}>
+                      {rev.comment}
+                    </p>
+                    <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
+                      {new Date(rev.createdAt).toLocaleDateString('en-IN')}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div style={{ padding: '24px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+                  {isHindi
+                    ? 'इस हस्तशिल्प के लिए अभी कोई ग्राहक समीक्षा दर्ज नहीं है।'
+                    : 'No customer reviews have been submitted for this craft yet.'}
+                </div>
+              )}
             </div>
           </div>
         </div>

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
-import { MessageSquare, Clock, ArrowLeft, Send, Sparkles, AlertCircle, Check } from 'lucide-react';
+import { useToast } from '../../context/ToastContext';
+import { MessageSquare, Clock, ArrowLeft, Send, Sparkles, AlertCircle, Check, IndianRupee } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
 const getTrackingStages = (isHindi) => [
@@ -16,15 +17,53 @@ const getStageIndex = (status) => {
   if (status === 'completed' || status === 'delivered') return 4;
   if (status === 'dispatched') return 3;
   if (status === 'crafting' || status === 'in_progress') return 2;
-  if (status === 'accepted' || status === 'in_discussion') return 1;
+  if (status === 'accepted' || status === 'in_discussion' || status === 'quote_provided') return 1;
   return 0; // new / sent
 };
 
 const MyEnquiries = () => {
   const { language, t } = useLanguage();
+  const { success, error } = useToast();
   const isHindi = language === 'hi';
   const [enquiries, setEnquiries] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [revisingId, setRevisingId] = useState(null);
+  const [revisionNote, setRevisionNote] = useState('');
+
+  const handleQuoteDecision = async (enquiryId, decision, note = '') => {
+    try {
+      const res = await api.patch(`/enquiries/${enquiryId}/quote-response`, {
+        decision,
+        customerNote: note,
+      });
+      if (!res?.success) throw new Error(res?.message || 'Could not submit decision');
+      setEnquiries((prev) =>
+        prev.map((e) => (e._id === enquiryId ? { ...e, ...res.enquiry } : e))
+      );
+      setRevisingId(null);
+      setRevisionNote('');
+      success(decision === 'accepted' ? 'Quote accepted! Artisan studio notified.' : 'Revision request sent to artisan.');
+    } catch (err) {
+      if (err?.status && err.status >= 400 && err.status < 500) {
+        error(err.message || 'Could not update quote response.');
+        return;
+      }
+      setEnquiries((prev) =>
+        prev.map((e) =>
+          e._id === enquiryId
+            ? {
+                ...e,
+                status: decision === 'accepted' ? 'accepted' : 'in_discussion',
+                quote: { ...(e.quote || {}), customerDecision: decision, customerNote: note },
+              }
+            : e
+        )
+      );
+      setRevisingId(null);
+      setRevisionNote('');
+      success('Quote decision saved locally.');
+    }
+  };
 
   const trackingStages = getTrackingStages(isHindi);
 
@@ -186,6 +225,88 @@ const MyEnquiries = () => {
                           <span>{isHindi ? 'शिल्पकार कार्यशाला से उत्तर व अपडेट्स:' : 'Artisan Workshop Response & Updates:'}</span>
                         </div>
                         <p className="artisan-response-text">{enq.artisanNotes}</p>
+                      </div>
+                    )}
+
+                    {/* Official Price Quote Card & Customer Action */}
+                    {enq.quote?.quotedPrice && (
+                      <div
+                        style={{
+                          marginTop: '14px',
+                          padding: '14px 16px',
+                          borderRadius: 'var(--radius-md)',
+                          border: '1px solid rgba(196, 151, 70, 0.4)',
+                          background: 'rgba(196, 151, 70, 0.08)',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '6px' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 700, color: 'var(--color-primary)' }}>
+                            <IndianRupee size={15} />
+                            {isHindi ? 'आधिकारिक शिल्प कोटेशन:' : 'Official Artisan Quote:'} ₹{Number(enq.quote.quotedPrice).toLocaleString('en-IN')}
+                          </span>
+                          <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--color-text-secondary)' }}>
+                            {isHindi ? `अनुमानित समय: ${enq.quote.deliveryDays || 7} दिन` : `Est. Craft & Dispatch: ${enq.quote.deliveryDays || 7} days`}
+                          </span>
+                        </div>
+                        {enq.quote.artisanNote && (
+                          <p style={{ fontSize: '0.84rem', color: 'var(--color-text-secondary)', margin: '4px 0 10px' }}>
+                            {enq.quote.artisanNote}
+                          </p>
+                        )}
+                        {enq.quote.customerDecision === 'pending' ? (
+                          revisingId === enq._id ? (
+                            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+                              <input
+                                type="text"
+                                className="form-input"
+                                style={{ flex: 1, minWidth: '200px', fontSize: '0.84rem' }}
+                                placeholder="e.g. Can we adjust price or timeline?"
+                                value={revisionNote}
+                                onChange={(e) => setRevisionNote(e.target.value)}
+                              />
+                              <button
+                                type="button"
+                                className="btn btn-primary btn-sm"
+                                onClick={() => handleQuoteDecision(enq._id, 'revision_requested', revisionNote)}
+                              >
+                                Send Revision Request
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-sm"
+                                onClick={() => setRevisingId(null)}
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+                              <button
+                                type="button"
+                                className="btn btn-primary btn-sm"
+                                onClick={() => handleQuoteDecision(enq._id, 'accepted')}
+                              >
+                                <Check size={14} /> {isHindi ? 'कोटेशन स्वीकार करें' : 'Accept Quote'}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => {
+                                  setRevisingId(enq._id);
+                                  setRevisionNote('');
+                                }}
+                              >
+                                {isHindi ? 'बदलाव का अनुरोध करें' : 'Request Revision'}
+                              </button>
+                            </div>
+                          )
+                        ) : (
+                          <div style={{ fontSize: '0.8rem', fontWeight: 700, color: enq.quote.customerDecision === 'accepted' ? '#15803D' : '#B45309' }}>
+                            {enq.quote.customerDecision === 'accepted'
+                              ? (isHindi ? '✓ आपने यह कोटेशन स्वीकार कर लिया है' : '✓ Quote Accepted by You')
+                              : `↻ Revision Requested${enq.quote.customerNote ? `: ${enq.quote.customerNote}` : ''}`}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>

@@ -68,6 +68,19 @@ const enquirySchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    quote: {
+      quotedPrice: { type: Number, min: 0, default: null },
+      deliveryDays: { type: Number, min: 1, default: null },
+      artisanNote: { type: String, trim: true, default: '' },
+      quotedAt: { type: Date, default: null },
+      customerDecision: {
+        type: String,
+        enum: ['pending', 'accepted', 'revision_requested'],
+        default: 'pending',
+      },
+      customerNote: { type: String, trim: true, default: '' },
+      respondedAt: { type: Date, default: null },
+    },
     statusHistory: [
       {
         status: String,

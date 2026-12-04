@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import NotificationBell from '../common/NotificationBell';
 import { INITIAL_PRODUCTS, INITIAL_CATEGORIES } from '../../data/mockData';
 
 const CATEGORY_NAMES_MAP = {
@@ -370,6 +371,7 @@ const Navbar = () => {
 
           {/* Action Icons & User Menu */}
           <div className="desktop-nav-actions">
+            <NotificationBell />
             {/* Wishlist Link */}
             <Link to="/wishlist" className="action-icon-btn" title={isHindi ? 'पसंदीदा सूची' : 'View Wishlist'}>
               <Heart size={22} className={wishlistCount > 0 ? 'heart-filled' : ''} />

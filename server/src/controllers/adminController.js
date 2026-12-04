@@ -4,6 +4,7 @@ import ArtisanProfile from '../models/ArtisanProfile.js';
 import Enquiry from '../models/Enquiry.js';
 import Category from '../models/Category.js';
 import ContactMessage from '../models/ContactMessage.js';
+import { createNotification } from './notificationController.js';
 
 // @desc    Get complete admin dashboard analytics
 // @route   GET /api/v1/admin/dashboard
@@ -223,6 +224,17 @@ export const moderateProduct = async (req, res, next) => {
 
     await product.save();
 
+    await createNotification({
+      userId: product.artisanId,
+      title: `Craft Listing ${status === 'approved' ? 'Approved!' : status === 'rejected' ? 'Needs Revision' : 'Updated'}`,
+      message:
+        status === 'approved'
+          ? `"${product.title}" is now live on the ShilpSetu marketplace.`
+          : `"${product.title}" status updated to ${status}${feedback ? `: ${feedback}` : '.'}`,
+      type: 'moderation',
+      link: '/artisan/products',
+    });
+
     return res.status(200).json({
       success: true,
       message: `Product ${status === 'approved' ? 'approved and published' : 'marked as ' + status}.`,
@@ -275,6 +287,17 @@ export const verifyArtisan = async (req, res, next) => {
     if (rejectionReason !== undefined) artisan.rejectionReason = rejectionReason;
 
     await artisan.save();
+
+    await createNotification({
+      userId: artisan.userId,
+      title: `Artisan Studio Verification ${status === 'approved' ? 'Approved!' : 'Updated'}`,
+      message:
+        status === 'approved'
+          ? `Congratulations! "${artisan.displayName}" now has a Verified Master Artisan badge.`
+          : `Studio verification status updated to ${status}${rejectionReason ? `: ${rejectionReason}` : '.'}`,
+      type: 'verification',
+      link: '/artisan/dashboard',
+    });
 
     return res.status(200).json({
       success: true,
@@ -526,6 +549,17 @@ export const toggleProductFeatured = async (req, res, next) => {
       req.body.isFeatured !== undefined ? Boolean(req.body.isFeatured) : !product.isFeatured;
     product.isFeatured = nextFeatured;
     await product.save();
+
+    await createNotification({
+      userId: product.artisanId,
+      title: `Craft Listing ${status === 'approved' ? 'Approved!' : status === 'rejected' ? 'Needs Revision' : 'Updated'}`,
+      message:
+        status === 'approved'
+          ? `"${product.title}" is now live on the ShilpSetu marketplace.`
+          : `"${product.title}" status updated to ${status}${feedback ? `: ${feedback}` : '.'}`,
+      type: 'moderation',
+      link: '/artisan/products',
+    });
 
     return res.status(200).json({
       success: true,

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { MessageSquare, Phone, MessageCircle, Clock, CheckCircle2, ChevronRight, Send, AlertCircle } from 'lucide-react';
+import { MessageSquare, Phone, MessageCircle, Clock, CheckCircle2, ChevronRight, Send, AlertCircle, IndianRupee } from 'lucide-react';
 
 const ManageEnquiries = () => {
   const { user } = useAuth();
@@ -15,6 +15,12 @@ const ManageEnquiries = () => {
   const [updatingId, setUpdatingId] = useState(null);
   const [notesInput, setNotesInput] = useState('');
   const [newStatus, setNewStatus] = useState('in_discussion');
+
+  // Official Quote drawer state
+  const [quotingId, setQuotingId] = useState(null);
+  const [quotePrice, setQuotePrice] = useState('');
+  const [quoteDays, setQuoteDays] = useState('10');
+  const [quoteNote, setQuoteNote] = useState('');
 
   useEffect(() => {
     fetchReceivedEnquiries();
@@ -93,6 +99,44 @@ const ManageEnquiries = () => {
       );
       success('Status updated locally.');
       setUpdatingId(null);
+    }
+  };
+
+  const handleSendQuote = async (enquiryId) => {
+    if (!quotePrice || Number(quotePrice) <= 0) {
+      error('Please enter a valid quoted price in INR.');
+      return;
+    }
+    const payload = {
+      quotedPrice: Number(quotePrice),
+      deliveryDays: Number(quoteDays) || 7,
+      artisanNote: quoteNote.trim(),
+    };
+    try {
+      const res = await api.patch(`/enquiries/${enquiryId}/quote`, payload);
+      if (!res?.success) throw new Error(res?.message || 'Quote send failed');
+      setEnquiries((prev) => prev.map((e) => (e._id === enquiryId ? res.enquiry : e)));
+      success('Official quote sent to customer!');
+      setQuotingId(null);
+    } catch (err) {
+      if (err?.status && err.status >= 400 && err.status < 500) {
+        error(err.message || 'Could not send quote.');
+        return;
+      }
+      setEnquiries((prev) =>
+        prev.map((e) =>
+          e._id === enquiryId
+            ? {
+                ...e,
+                status: 'quote_provided',
+                artisanNotes: payload.artisanNote || e.artisanNotes,
+                quote: { ...payload, customerDecision: 'pending', quotedAt: new Date().toISOString() },
+              }
+            : e
+        )
+      );
+      success('Official quote saved locally.');
+      setQuotingId(null);
     }
   };
 
@@ -176,6 +220,42 @@ const ManageEnquiries = () => {
                       <p className="notes-text">{enq.artisanNotes}</p>
                     </div>
                   )}
+
+                  {enq.quote?.quotedPrice && (
+                    <div
+                      style={{
+                        marginTop: '10px',
+                        padding: '10px 14px',
+                        borderRadius: 'var(--radius-md)',
+                        border: '1px solid rgba(196, 151, 70, 0.35)',
+                        background: 'rgba(196, 151, 70, 0.08)',
+                        fontSize: '0.84rem',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                        <strong>
+                          Official Quote Sent: ₹{Number(enq.quote.quotedPrice).toLocaleString('en-IN')} ({enq.quote.deliveryDays || 7} days)
+                        </strong>
+                        <span
+                          style={{
+                            fontWeight: 700,
+                            color:
+                              enq.quote.customerDecision === 'accepted'
+                                ? '#15803D'
+                                : enq.quote.customerDecision === 'revision_requested'
+                                ? '#B45309'
+                                : 'var(--color-primary)',
+                          }}
+                        >
+                          {enq.quote.customerDecision === 'accepted'
+                            ? '✓ Accepted by Customer'
+                            : enq.quote.customerDecision === 'revision_requested'
+                            ? `↻ Revision Requested${enq.quote.customerNote ? `: ${enq.quote.customerNote}` : ''}`
+                            : '⏳ Awaiting Customer Response'}
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="enquiry-card-bottom-actions">
@@ -193,6 +273,21 @@ const ManageEnquiries = () => {
                   <button
                     type="button"
                     onClick={() => {
+                      setUpdatingId(null);
+                      setQuotingId(enq._id);
+                      setQuotePrice(enq.quote?.quotedPrice || enq.budget || '');
+                      setQuoteDays(enq.quote?.deliveryDays || 10);
+                      setQuoteNote(enq.quote?.artisanNote || '');
+                    }}
+                    className="btn btn-primary btn-sm"
+                  >
+                    <IndianRupee size={14} /> Send Official Quote
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuotingId(null);
                       setUpdatingId(enq._id);
                       setNewStatus(enq.status);
                       setNotesInput(enq.artisanNotes || '');
@@ -202,6 +297,55 @@ const ManageEnquiries = () => {
                     Update Status & Note
                   </button>
                 </div>
+
+                {/* Inline Official Quote Form */}
+                {quotingId === enq._id && (
+                  <div className="inline-update-panel">
+                    <h4 className="panel-title">Send Official Price & Delivery Quote</h4>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '10px' }}>
+                      <div className="form-group">
+                        <label className="form-label">Quoted Price (₹)</label>
+                        <input
+                          type="number"
+                          min="1"
+                          className="form-input"
+                          placeholder="e.g. 4500"
+                          value={quotePrice}
+                          onChange={(e) => setQuotePrice(e.target.value)}
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label">Craft & Dispatch Days</label>
+                        <input
+                          type="number"
+                          min="1"
+                          max="180"
+                          className="form-input"
+                          value={quoteDays}
+                          onChange={(e) => setQuoteDays(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">Quote Inclusions / Note</label>
+                      <textarea
+                        rows="2"
+                        className="form-textarea"
+                        placeholder="Includes custom glazing, gift crate, and insured courier..."
+                        value={quoteNote}
+                        onChange={(e) => setQuoteNote(e.target.value)}
+                      />
+                    </div>
+                    <div className="panel-actions">
+                      <button type="button" onClick={() => setQuotingId(null)} className="btn btn-secondary btn-sm">
+                        Cancel
+                      </button>
+                      <button type="button" onClick={() => handleSendQuote(enq._id)} className="btn btn-primary btn-sm">
+                        <Send size={13} /> Send Quote to Customer
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {/* Inline Status Update Form Modal/Drawer */}
                 {updatingId === enq._id && (

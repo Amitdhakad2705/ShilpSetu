@@ -127,6 +127,8 @@ const Explore = () => {
         result.sort((a, b) => a.price - b.price);
       } else if (sortBy === 'price-desc') {
         result.sort((a, b) => b.price - a.price);
+      } else if (sortBy === 'rating') {
+        result.sort((a, b) => (b.averageRating || b.rating || 0) - (a.averageRating || a.rating || 0));
       }
 
       setProducts(result);
@@ -316,6 +318,7 @@ const Explore = () => {
                   className="form-select sort-select"
                 >
                   <option value="newest">{isHindi ? 'विशेष व नवीनतम' : 'Featured & Newest'}</option>
+                  <option value="rating">{isHindi ? 'सर्वोच्च रेटिंग' : 'Highest Rated'}</option>
                   <option value="price-asc">{isHindi ? 'मूल्य: कम से अधिक' : 'Price: Low to High'}</option>
                   <option value="price-desc">{isHindi ? 'मूल्य: अधिक से कम' : 'Price: High to Low'}</option>
                 </select>
@@ -401,6 +404,7 @@ const Explore = () => {
                 <div className="sheet-chip-wrap">
                   {[
                     { id: 'newest', label: isHindi ? 'विशेष व नवीनतम' : 'Featured & Newest' },
+                    { id: 'rating', label: isHindi ? 'सर्वोच्च रेटिंग' : 'Highest Rated' },
                     { id: 'price-asc', label: isHindi ? 'मूल्य: कम से अधिक' : 'Price: Low to High' },
                     { id: 'price-desc', label: isHindi ? 'मूल्य: अधिक से कम' : 'Price: High to Low' },
                   ].map((s) => (

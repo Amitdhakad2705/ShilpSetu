@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import NotificationBell from '../components/common/NotificationBell';
 import {
   LayoutDashboard,
   Package,
@@ -41,6 +42,7 @@ const ArtisanLayout = () => {
           </div>
 
           <div className="artisan-top-actions">
+            <NotificationBell compact />
             <Link
               to="/customer/dashboard"
               className="btn btn-outline btn-sm switch-customer-top-btn"

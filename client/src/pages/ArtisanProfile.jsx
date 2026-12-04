@@ -3,22 +3,27 @@ import { useParams, Link } from 'react-router-dom';
 import ProductCard from '../components/products/ProductCard';
 import api from '../services/api';
 import { INITIAL_ARTISANS, INITIAL_PRODUCTS } from '../data/mockData';
-import { MapPin, Award, ShieldCheck, MessageCircle, Sparkles, Send, ArrowLeft, ChevronRight } from 'lucide-react';
+import { MapPin, Award, ShieldCheck, MessageCircle, Sparkles, Send, ArrowLeft, ChevronRight, Star } from 'lucide-react';
 
 const ArtisanProfile = () => {
   const { id } = useParams();
   const [artisan, setArtisan] = useState(null);
   const [artisanProducts, setArtisanProducts] = useState([]);
+  const [artisanReviews, setArtisanReviews] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchArtisanDetails = async () => {
       setLoading(true);
       try {
-        const res = await api.get(`/artisans/${id}`);
+        const [res, revRes] = await Promise.all([
+          api.get(`/artisans/${id}`),
+          api.get(`/reviews/artisan/${id}`).catch(() => null),
+        ]);
         if (res && res.success && res.artisan) {
           setArtisan(res.artisan);
           setArtisanProducts(res.products || []);
+          setArtisanReviews(revRes?.reviews || []);
         } else {
           fallbackArtisan();
         }
@@ -178,6 +183,51 @@ const ArtisanProfile = () => {
             </div>
           )}
         </div>
+
+        {/* Patron Reviews for this Artisan */}
+        {artisanReviews.length > 0 && (
+          <div className="artisan-story-card card" style={{ marginTop: 'var(--space-8)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
+              <h2 className="card-section-title" style={{ margin: 0 }}>
+                Verified Patron Reviews ({artisanReviews.length})
+              </h2>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontWeight: 700, color: '#D97706' }}>
+                <Star size={16} fill="#D97706" />
+                {(
+                  artisanReviews.reduce((s, r) => s + Number(r.rating || 0), 0) /
+                  artisanReviews.length
+                ).toFixed(1)}{' '}
+                Average Rating
+              </span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '12px' }}>
+              {artisanReviews.map((rev) => (
+                <div
+                  key={rev._id}
+                  style={{
+                    padding: '14px',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px solid var(--color-border)',
+                    background: 'var(--color-bg-main)',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                    <strong>{rev.customerId?.name || 'Patron'}</strong>
+                    <span style={{ color: '#D97706' }}>{'★'.repeat(rev.rating)}</span>
+                  </div>
+                  {rev.productId?.title && (
+                    <div style={{ fontSize: '0.75rem', color: 'var(--color-primary)', marginBottom: '4px' }}>
+                      {rev.productId.title}
+                    </div>
+                  )}
+                  <p style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', margin: 0 }}>
+                    {rev.comment}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <style>{`

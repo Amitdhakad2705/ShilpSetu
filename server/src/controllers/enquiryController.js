@@ -1,6 +1,7 @@
 import Enquiry from '../models/Enquiry.js';
 import Product from '../models/Product.js';
 import User from '../models/User.js';
+import { createNotification } from './notificationController.js';
 
 // @desc    Submit an enquiry (Customer)
 // @route   POST /api/v1/enquiries
@@ -69,6 +70,14 @@ export const createEnquiry = async (req, res, next) => {
           comment: 'Enquiry submitted by customer.',
         },
       ],
+    });
+
+    await createNotification({
+      userId: artisanId,
+      title: 'New Craft Enquiry Received',
+      message: `${req.user.name} sent a ${type === 'custom_order' ? 'custom commission' : 'craft'} enquiry.`,
+      type: 'enquiry',
+      link: '/artisan/enquiries',
     });
 
     return res.status(201).json({
@@ -164,9 +173,159 @@ export const updateEnquiryStatus = async (req, res, next) => {
 
     await enquiry.save();
 
+    await createNotification({
+      userId: enquiry.customerId,
+      title: 'Enquiry Status Updated',
+      message: `Your enquiry status changed to "${enquiry.status.replace('_', ' ')}".`,
+      type: 'enquiry',
+      link: '/customer/enquiries',
+    });
+
     return res.status(200).json({
       success: true,
       message: 'Enquiry status updated successfully.',
+      enquiry,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Artisan sends an official price & delivery quote on an enquiry
+// @route   PATCH /api/v1/enquiries/:id/quote
+// @access  Private (Artisan / Admin)
+export const sendEnquiryQuote = async (req, res, next) => {
+  try {
+    const { quotedPrice, deliveryDays, artisanNote = '' } = req.body;
+
+    if (!quotedPrice || Number(quotedPrice) <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid quoted price greater than zero.',
+      });
+    }
+
+    const enquiry = await Enquiry.findById(req.params.id);
+    if (!enquiry) {
+      return res.status(404).json({ success: false, message: 'Enquiry not found.' });
+    }
+
+    const isArtisan = req.user._id.toString() === enquiry.artisanId.toString();
+    const isAdmin = req.user.role === 'admin';
+    if (!isArtisan && !isAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: 'Unauthorized: Only the assigned artisan or admin can send a quote.',
+      });
+    }
+
+    const priceNum = Number(quotedPrice);
+    const daysNum = deliveryDays ? Number(deliveryDays) : 7;
+
+    enquiry.quote = {
+      quotedPrice: priceNum,
+      deliveryDays: daysNum,
+      artisanNote: artisanNote.trim(),
+      quotedAt: new Date(),
+      customerDecision: 'pending',
+      customerNote: '',
+      respondedAt: null,
+    };
+    enquiry.status = 'quote_provided';
+    if (artisanNote.trim()) {
+      enquiry.artisanNotes = artisanNote.trim();
+    }
+    enquiry.statusHistory.push({
+      status: 'quote_provided',
+      updatedAt: new Date(),
+      comment: `Official quote of ₹${priceNum.toLocaleString('en-IN')} (${daysNum} days) sent by ${req.user.name}.`,
+    });
+
+    await enquiry.save();
+
+    await createNotification({
+      userId: enquiry.customerId,
+      title: 'Official Craft Quote Received',
+      message: `${req.user.name} quoted ₹${priceNum.toLocaleString('en-IN')} with ${daysNum} days delivery.`,
+      type: 'quote',
+      link: '/customer/enquiries',
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Official quote sent to customer!',
+      enquiry,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Customer accepts quote or requests revision
+// @route   PATCH /api/v1/enquiries/:id/quote-response
+// @access  Private (Customer owner)
+export const respondToQuote = async (req, res, next) => {
+  try {
+    const { decision, customerNote = '' } = req.body;
+    if (!['accepted', 'revision_requested'].includes(decision)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Decision must be either accepted or revision_requested.',
+      });
+    }
+
+    const enquiry = await Enquiry.findById(req.params.id);
+    if (!enquiry) {
+      return res.status(404).json({ success: false, message: 'Enquiry not found.' });
+    }
+
+    if (enquiry.customerId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Unauthorized: You can only respond to quotes on your own enquiries.',
+      });
+    }
+
+    if (!enquiry.quote || !enquiry.quote.quotedPrice) {
+      return res.status(400).json({
+        success: false,
+        message: 'No official quote has been issued for this enquiry yet.',
+      });
+    }
+
+    enquiry.quote.customerDecision = decision;
+    enquiry.quote.customerNote = customerNote.trim();
+    enquiry.quote.respondedAt = new Date();
+    enquiry.status = decision === 'accepted' ? 'accepted' : 'in_discussion';
+
+    enquiry.statusHistory.push({
+      status: enquiry.status,
+      updatedAt: new Date(),
+      comment:
+        decision === 'accepted'
+          ? `Customer accepted quote of ₹${Number(enquiry.quote.quotedPrice).toLocaleString('en-IN')}.`
+          : `Customer requested revision: ${customerNote.trim() || 'Price/timeline review requested.'}`,
+    });
+
+    await enquiry.save();
+
+    await createNotification({
+      userId: enquiry.artisanId,
+      title: decision === 'accepted' ? 'Quote Accepted by Customer!' : 'Quote Revision Requested',
+      message:
+        decision === 'accepted'
+          ? `${req.user.name} accepted your ₹${Number(enquiry.quote.quotedPrice).toLocaleString('en-IN')} quote.`
+          : `${req.user.name} asked for a revision: ${customerNote.trim() || 'Please check My Enquiries.'}`,
+      type: 'quote',
+      link: '/artisan/enquiries',
+    });
+
+    return res.status(200).json({
+      success: true,
+      message:
+        decision === 'accepted'
+          ? 'Quote accepted! Artisan studio has been notified.'
+          : 'Revision request sent to artisan.',
       enquiry,
     });
   } catch (error) {
