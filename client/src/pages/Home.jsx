@@ -4,6 +4,7 @@ import CategoryBar from '../components/home/CategoryBar';
 import HeroSection from '../components/home/HeroSection';
 import CategoryScroll from '../components/home/CategoryScroll';
 import FeaturedProducts from '../components/home/FeaturedProducts';
+import IndiaCraftMap from '../components/home/IndiaCraftMap';
 import ValuePillars from '../components/home/ValuePillars';
 import ProductCard from '../components/products/ProductCard';
 import api from '../services/api';
@@ -58,6 +59,9 @@ const Home = () => {
 
       {/* 4. Featured Masterpiece Products */}
       <FeaturedProducts />
+
+      {/* 4.5 Interactive India Heritage Craft Map */}
+      <IndiaCraftMap />
 
       {/* 5. Value Pillars & Direct Impact */}
       <ValuePillars />

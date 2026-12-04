@@ -1,47 +1,55 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-// Layouts
+// Layouts (keep immediate for instant shell rendering)
 import PublicLayout from '../layouts/PublicLayout';
-import ArtisanLayout from '../layouts/ArtisanLayout';
-import AdminLayout from '../layouts/AdminLayout';
-
-// Public Pages
 import Home from '../pages/Home';
-import Explore from '../pages/Explore';
-import ProductDetails from '../pages/ProductDetails';
-import Artisans from '../pages/Artisans';
-import ArtisanProfile from '../pages/ArtisanProfile';
-import Wishlist from '../pages/Wishlist';
-import CustomOrder from '../pages/CustomOrder';
-import About from '../pages/About';
-import Contact from '../pages/Contact';
-import Login from '../pages/Login';
-import Register from '../pages/Register';
-import Profile from '../pages/Profile';
-import NotFound from '../pages/NotFound';
+
+const ArtisanLayout = lazy(() => import('../layouts/ArtisanLayout'));
+const AdminLayout = lazy(() => import('../layouts/AdminLayout'));
+
+// Public Pages (lazy loaded for fast initial paint)
+const Explore = lazy(() => import('../pages/Explore'));
+const ProductDetails = lazy(() => import('../pages/ProductDetails'));
+const Artisans = lazy(() => import('../pages/Artisans'));
+const ArtisanProfile = lazy(() => import('../pages/ArtisanProfile'));
+const Wishlist = lazy(() => import('../pages/Wishlist'));
+const CustomOrder = lazy(() => import('../pages/CustomOrder'));
+const About = lazy(() => import('../pages/About'));
+const Contact = lazy(() => import('../pages/Contact'));
+const Login = lazy(() => import('../pages/Login'));
+const Register = lazy(() => import('../pages/Register'));
+const Profile = lazy(() => import('../pages/Profile'));
+const NotFound = lazy(() => import('../pages/NotFound'));
 
 // Customer Pages
-import CustomerDashboard from '../pages/customer/CustomerDashboard';
-import MyEnquiries from '../pages/customer/MyEnquiries';
+const CustomerDashboard = lazy(() => import('../pages/customer/CustomerDashboard'));
+const MyEnquiries = lazy(() => import('../pages/customer/MyEnquiries'));
 
 // Artisan Pages
-import ArtisanDashboard from '../pages/artisan/ArtisanDashboard';
-import MyProducts from '../pages/artisan/MyProducts';
-import AddProduct from '../pages/artisan/AddProduct';
-import EditProduct from '../pages/artisan/EditProduct';
-import ManageEnquiries from '../pages/artisan/ManageEnquiries';
+const ArtisanDashboard = lazy(() => import('../pages/artisan/ArtisanDashboard'));
+const MyProducts = lazy(() => import('../pages/artisan/MyProducts'));
+const AddProduct = lazy(() => import('../pages/artisan/AddProduct'));
+const EditProduct = lazy(() => import('../pages/artisan/EditProduct'));
+const ManageEnquiries = lazy(() => import('../pages/artisan/ManageEnquiries'));
 
 // Admin Pages
-import AdminLogin from '../pages/admin/AdminLogin';
-import AdminDashboard from '../pages/admin/AdminDashboard';
-import ProductModeration from '../pages/admin/ProductModeration';
-import ArtisanVerification from '../pages/admin/ArtisanVerification';
-import ManageUsers from '../pages/admin/ManageUsers';
-import AllEnquiries from '../pages/admin/AllEnquiries';
-import ManageCategories from '../pages/admin/ManageCategories';
-import SupportMessages from '../pages/admin/SupportMessages';
+const AdminLogin = lazy(() => import('../pages/admin/AdminLogin'));
+const AdminDashboard = lazy(() => import('../pages/admin/AdminDashboard'));
+const ProductModeration = lazy(() => import('../pages/admin/ProductModeration'));
+const ArtisanVerification = lazy(() => import('../pages/admin/ArtisanVerification'));
+const ManageUsers = lazy(() => import('../pages/admin/ManageUsers'));
+const AllEnquiries = lazy(() => import('../pages/admin/AllEnquiries'));
+const ManageCategories = lazy(() => import('../pages/admin/ManageCategories'));
+const SupportMessages = lazy(() => import('../pages/admin/SupportMessages'));
+
+const RouteLoader = () => (
+  <div style={{ textAlign: 'center', padding: '100px 0' }}>
+    <div className="spinner" style={{ margin: '0 auto 12px' }} />
+    <p style={{ color: 'var(--color-text-muted)', fontSize: '0.88rem' }}>Loading ShilpSetu...</p>
+  </div>
+);
 
 // Protected Route Guard
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -88,7 +96,8 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
 
 const AppRoutes = () => {
   return (
-    <Routes>
+    <Suspense fallback={<RouteLoader />}>
+      <Routes>
       {/* 1. Public & Customer Routes wrapped in PublicLayout */}
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Home />} />
@@ -173,6 +182,7 @@ const AppRoutes = () => {
         <Route path="messages" element={<SupportMessages />} />
       </Route>
     </Routes>
+    </Suspense>
   );
 };
 

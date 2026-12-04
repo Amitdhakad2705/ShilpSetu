@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import api from '../services/api';
+import AuthenticityCertificateModal from '../components/products/AuthenticityCertificateModal';
 import { INITIAL_PRODUCTS, INITIAL_ARTISANS } from '../data/mockData';
 import { useWishlist } from '../context/WishlistContext';
 import { useAuth } from '../context/AuthContext';
@@ -89,6 +90,7 @@ const ProductDetails = () => {
   const [reviewTitle, setReviewTitle] = useState('');
   const [reviewComment, setReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [showCertModal, setShowCertModal] = useState(false);
 
   useEffect(() => {
     const fetchReviews = async () => {
@@ -336,6 +338,25 @@ const ProductDetails = () => {
               <MapPin size={14} color="var(--color-primary)" />
               <span>{displayRegion}</span>
             </div>
+            <button
+              type="button"
+              onClick={() => setShowCertModal(true)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '4px 10px',
+                borderRadius: '999px',
+                border: '1px solid rgba(196, 151, 70, 0.5)',
+                background: 'rgba(196, 151, 70, 0.14)',
+                color: 'var(--color-gold-dark)',
+                fontSize: '0.74rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <ShieldCheck size={13} /> {isHindi ? 'GI प्रामाणिकता प्रमाणपत्र' : 'GI Authenticity Certificate'}
+            </button>
           </div>
 
           <h1 className="details-product-title">{product.title}</h1>
@@ -629,6 +650,14 @@ const ProductDetails = () => {
           </div>
         </div>
       </div>
+
+      <AuthenticityCertificateModal
+        isOpen={showCertModal}
+        onClose={() => setShowCertModal(false)}
+        product={product}
+        artisan={artisan}
+        regionLabel={displayRegion}
+      />
 
       {/* Direct Enquiry Modal */}
       {isEnquiryModalOpen && (
