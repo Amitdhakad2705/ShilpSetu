@@ -462,12 +462,6 @@ const MobileHeader = () => {
             </>
           )}
         </div>
-
-        {/* Drawer Footer */}
-        <div className="drawer-footer">
-          <p className="drawer-footer-title">ShilpSetu • शिल्पसेतु</p>
-          <p className="drawer-footer-academic">B.Tech CSE Capstone • Truba / RGPV 2026–27</p>
-        </div>
       </aside>
 
       <style>{`
