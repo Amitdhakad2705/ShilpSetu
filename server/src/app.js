@@ -26,6 +26,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.set('trust proxy', 1);
 
 // 1. Security Headers
 app.use(
@@ -35,28 +36,39 @@ app.use(
   })
 );
 
-// 2. CORS setup (whitelist configured origins + localhost in non-production)
-const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
-  .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean);
+// 2. CORS setup (always allow same-origin host + configured CLIENT_ORIGIN / RENDER_EXTERNAL_URL)
+const allowedOrigins = [
+  ...(process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+    .split(',')
+    .map((o) => o.trim()),
+  process.env.RENDER_EXTERNAL_URL?.trim(),
+].filter(Boolean);
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin)) return callback(null, true);
-      if (
-        process.env.NODE_ENV !== 'production' &&
-        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
-      ) {
-        return callback(null, true);
-      }
-      return callback(new Error(`Origin ${origin} not allowed by CORS policy.`));
-    },
-    credentials: true,
-  })
-);
+const corsOptionsDelegate = (req, callback) => {
+  const origin = req.header('Origin');
+  if (!origin) {
+    return callback(null, { origin: false });
+  }
+
+  let isSameHost = false;
+  try {
+    isSameHost = new URL(origin).host === req.get('host');
+  } catch {
+    isSameHost = false;
+  }
+
+  const isLocalDev =
+    process.env.NODE_ENV !== 'production' &&
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+
+  if (isSameHost || allowedOrigins.includes(origin) || isLocalDev) {
+    return callback(null, { origin: true, credentials: true });
+  }
+
+  return callback(null, { origin: false });
+};
+
+app.use('/api', cors(corsOptionsDelegate));
 
 // 3. Rate Limiting (Prevent brute force & abuse)
 const limiter = rateLimit({
