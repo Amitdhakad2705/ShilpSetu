@@ -19,6 +19,7 @@ import {
   Globe,
   Sun,
   Moon,
+  LogOut,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useWishlist } from '../../context/WishlistContext';
@@ -457,6 +458,7 @@ const MobileHeader = () => {
                   closeDrawer();
                 }}
               >
+                <LogOut size={18} className="drawer-icon" />
                 <span>{t('signOut')}</span>
               </button>
             </>
