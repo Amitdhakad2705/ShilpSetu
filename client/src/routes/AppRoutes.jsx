@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 // Layouts (keep immediate for instant shell rendering)
@@ -71,7 +71,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   if (allowedRoles && !allowedRoles.includes(user?.role)) {
     return (
       <div className="container" style={{ padding: '80px 16px', textAlign: 'center' }}>
-        <div className="card" style={{ maxWidth: '520px', margin: '0 auto', padding: '32px', background: '#FFFFFF' }}>
+        <div className="card" style={{ maxWidth: '520px', margin: '0 auto', padding: '32px', background: 'var(--color-bg-card)' }}>
           <h2 style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-primary)', marginBottom: '12px', fontSize: '1.8rem' }}>
             {allowedRoles.includes('admin') && !allowedRoles.includes('artisan') ? 'Administrator Access Required' : 'Artisan Workshop Access Required'}
           </h2>
@@ -79,12 +79,12 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
             Aapka account currently <strong>{user?.role}</strong> role ke sath logged in hai. Is portal ko access karne ke liye <strong>{allowedRoles[0]}</strong> account se login karein (Login page par one-click Demo button available hai).
           </p>
           <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
-            <a href="/login" className="btn btn-primary btn-sm">
+            <Link to="/login" className="btn btn-primary btn-sm">
               Switch Account (Login)
-            </a>
-            <a href="/" className="btn btn-secondary btn-sm">
+            </Link>
+            <Link to="/" className="btn btn-secondary btn-sm">
               Return Home
-            </a>
+            </Link>
           </div>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import NotificationBell from '../components/common/NotificationBell';
@@ -163,7 +163,15 @@ const AdminLayout = () => {
 
           {/* Main Content Area */}
           <main className="admin-content-main">
-            <Outlet />
+            <Suspense
+              fallback={
+                <div style={{ textAlign: 'center', padding: '60px 0' }}>
+                  <div className="spinner" style={{ margin: '0 auto 12px' }} />
+                </div>
+              }
+            >
+              <Outlet />
+            </Suspense>
           </main>
         </div>
       </div>
